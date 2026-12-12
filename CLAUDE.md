@@ -296,9 +296,11 @@ Ningún agente aprueba nada. No existe un visto bueno suyo.
   el mismo documento. Si no hay LibreOffice, el .docx se genera igual y el PDF
   queda pendiente con instrucciones: nunca bloquea.
 - **Carátula**: la ponen `entregar.py` y `entregar_proyecto.py` con
-  `herramientas/caratula.py`, que lleva el escudo de la UNMSM. Su diseño se
-  tomó de tesis reales publicadas en Cybertesis, no de una plantilla inventada.
-  El escudo se recorta del logo oficial con `herramientas/marca.py`.
+  `herramientas/caratula.py`. La de la tesis lleva el escudo de la UNMSM
+  (Anexo 2A); la primera página del proyecto **no**, porque la guía de
+  Economía solo pide en ella «datos de carácter general». Su diseño se tomó de
+  tesis reales publicadas en Cybertesis, no de una plantilla inventada. El
+  escudo se recorta del logo oficial con `herramientas/marca.py`.
 - **Dos documentos, dos carpetas**: `proyecto/` es el proyecto de tesis, que la
   escuela registra y aprueba; `capitulos/` es la tesis. Cada uno genera su
   .docx y su PDF, con su propia carátula.
