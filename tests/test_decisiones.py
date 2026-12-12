@@ -146,3 +146,24 @@ def test_una_decision_no_aprobada_en_disco_es_error(proyecto):
     inf = V.verificar(proyecto)
     codigos = {h.codigo for h in inf.errores}
     assert "D03" in codigos and "D06" in codigos
+
+
+def test_stdin_conserva_las_tildes_aunque_la_consola_no_sea_utf8(proyecto):
+    """En Windows, sys.stdin decodifica con cp1252: «sí» llegaba como «sÃ­»."""
+    import io
+    import sys
+
+    from herramientas.registrar_decision import main
+
+    datos = dict(DECISION, respuesta_textual="Sí, apruebo la opción «B»: ñandú.")
+    crudo = json.dumps(datos, ensure_ascii=False).encode("utf8")
+    entrada = io.TextIOWrapper(io.BytesIO(crudo), encoding="cp1252")
+    viejo = sys.stdin
+    sys.stdin = entrada
+    try:
+        assert main(["--stdin", "--dir", str(proyecto / "decisiones")]) == 0
+    finally:
+        sys.stdin = viejo
+    guardado = json.loads((proyecto / "decisiones" / "02_afinar-idea.json")
+                          .read_text(encoding="utf8"))
+    assert guardado["respuesta_textual"] == "Sí, apruebo la opción «B»: ñandú."
