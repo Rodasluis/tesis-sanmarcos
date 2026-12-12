@@ -74,10 +74,12 @@ El proyecto no se queda en Markdown: se entrega.
 uv run python -m herramientas.entregar_proyecto
 ```
 
-Produce, en `entregables/PROYECTO/`, el **.docx y el PDF** del proyecto, con la
-carátula oficial —escudo de la UNMSM, facultad, escuela, título, «PROYECTO DE
-TESIS», autor, asesor y año— tomada de las carátulas de las tesis publicadas en
-Cybertesis.
+Produce, en `entregables/PROYECTO/`, el **.docx y el PDF** del proyecto, con una
+primera página de datos generales —universidad, facultad, escuela, título,
+«PROYECTO DE TESIS», autor, asesor si ya está designado, lugar y año— **sin el
+escudo de la UNMSM**. El escudo pertenece a la carátula de la tesis (Anexo 2A
+de la RR N.° 00744-R-20); para el proyecto, la guía de Economía solo pide que
+«la Primera página debe contener datos de carácter general».
 
 El .docx es lo que se entrega y lo que la escuela devuelve con observaciones; el
 PDF es lo que se imprime o se adjunta sin que se descoloque nada. Son el mismo

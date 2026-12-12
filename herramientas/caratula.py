@@ -42,6 +42,20 @@ del asesor, y fecha.
 El rótulo del asesor se declina —ASESOR o ASESORA— y el del autor no: en las dos
 carátillas revisadas dice AUTOR incluso cuando la autora es mujer. Se respeta lo
 observado y se deja configurable.
+
+## El proyecto de tesis no lleva escudo
+
+El escudo es un elemento de la carátula de la **tesis** (Anexo 2A de la
+RR N.° 00744-R-20, que regula la tesis sustentada). El proyecto es otra etapa:
+la guía de la Facultad de Ciencias Económicas para el diseño o proyecto de
+investigación solo pide que «la Primera página debe contener datos de carácter
+general». Por eso la primera página del proyecto (`tipo="proyecto"`) sale **sin
+escudo**: universidad, facultad, escuela, título, rótulo, autor, asesor si ya
+lo hay, lugar y año. Si una escuela exigiera el escudo también en el proyecto,
+se cambia `TIPOS["proyecto"]["escudo"]` y se registra como decisión.
+
+Tampoco se imprime el bloque ASESOR del proyecto cuando el asesor aún no está
+designado: un rótulo con el nombre en blanco es peor que no ponerlo.
 """
 from __future__ import annotations
 
@@ -67,10 +81,14 @@ TIPOS = {
     "tesis": {
         "rotulo": "TESIS",
         "formula": "Para optar el Título Profesional de {titulo_profesional}",
+        "escudo": True,
     },
     "proyecto": {
         "rotulo": "PROYECTO DE TESIS",
         "formula": "Para optar el Título Profesional de {titulo_profesional}",
+        # Primera página con «datos de carácter general», sin escudo: ver el
+        # docstring del módulo.
+        "escudo": False,
     },
 }
 
@@ -164,13 +182,13 @@ def construir(doc, datos: dict, perfil, tipo: str = "tesis",
                          f"Los válidos son: {', '.join(TIPOS)}")
     conf = TIPOS[tipo]
 
-    escudo = buscar_escudo(raiz)
+    escudo = buscar_escudo(raiz) if conf["escudo"] else None
     if escudo is not None:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_after = Pt(10)
         p.add_run().add_picture(str(escudo), height=Cm(ALTO_ESCUDO_CM))
-    else:
+    elif conf["escudo"]:
         avisos.append(
             f"no se encontró {ESCUDO} ni en el proyecto ni en el repositorio, "
             f"así que la carátula sale SIN el escudo de la UNMSM. Regenéralo "
@@ -204,9 +222,12 @@ def construir(doc, datos: dict, perfil, tipo: str = "tesis",
         _parrafo(doc, "", tamano=12)
 
     asesor = datos.get("asesor") or {}
-    _parrafo(doc, _rotulo_asesor(asesor), negrita=True, tamano=12,
-             espacio_antes=36)
-    ultimo = _parrafo(doc, _nombre_de_asesor(asesor), tamano=12)
+    if _nombre_de_asesor(asesor) or tipo != "proyecto":
+        _parrafo(doc, _rotulo_asesor(asesor), negrita=True, tamano=12,
+                 espacio_antes=36)
+        ultimo = _parrafo(doc, _nombre_de_asesor(asesor), tamano=12)
+    else:
+        ultimo = doc.paragraphs[-1]
 
     for campo in _campos_adicionales(perfil):
         _parrafo(doc, campo["rotulo"], negrita=True, tamano=12, espacio_antes=24)
@@ -234,8 +255,8 @@ def texto_plano(datos: dict, perfil, tipo: str = "tesis") -> str:
     """La misma carátula en texto, para comprobarla sin abrir Word."""
     conf = TIPOS[tipo]
     autores = datos.get("autores") or []
-    lineas = [
-        "[escudo de la UNMSM]",
+    lineas = ["[escudo de la UNMSM]"] if conf["escudo"] else []
+    lineas += [
         "Universidad Nacional Mayor de San Marcos",
         "Universidad del Perú. Decana de América",
         str(datos.get("facultad") or perfil.get("facultad") or ""),
@@ -254,7 +275,8 @@ def texto_plano(datos: dict, perfil, tipo: str = "tesis") -> str:
                                                 a.get("apellidos", ""))
                for a in autores]
     asesor = datos.get("asesor") or {}
-    lineas += ["", _rotulo_asesor(asesor), _nombre_de_asesor(asesor)]
+    if _nombre_de_asesor(asesor) or tipo != "proyecto":
+        lineas += ["", _rotulo_asesor(asesor), _nombre_de_asesor(asesor)]
     for campo in _campos_adicionales(perfil):
         lineas += ["", campo["rotulo"], str(datos.get(campo["campo"]) or "")]
     lineas += ["", "Lima, Perú", str(datos.get("anio") or "")]

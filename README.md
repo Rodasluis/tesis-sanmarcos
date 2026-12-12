@@ -43,8 +43,9 @@ tú. Puedes dejarlo semanas y volver; `/estado` te dice dónde quedaste y qué s
 - Verifica que cada cifra del texto salga de un archivo de resultados, y que cada
   cita exista en tu biblioteca de Zotero.
 - **Arma tus dos documentos terminados** —el proyecto de tesis y la tesis—
-  **en Word y en PDF**, con la carátula oficial y el escudo de la UNMSM, y con
-  los nombres de archivo que pide la directiva.
+  **en Word y en PDF**, con la primera página que corresponde a cada uno —la
+  carátula oficial con el escudo de la UNMSM es la de la tesis— y con los
+  nombres de archivo que pide la directiva.
 - Prepara diapositivas, guion y un simulacro de sustentación con preguntas.
 
 **No hace**
@@ -67,10 +68,16 @@ distintas:
 | **Proyecto de tesis** | `entregables/PROYECTO/` | sí |
 | **Tesis** | `entregables/TEXTO/`, los dos archivos del art. 13 | sí |
 
-Los dos llevan la **carátula oficial**: el escudo de la UNMSM, tu facultad, tu
+La tesis lleva la **carátula oficial**: el escudo de la UNMSM, tu facultad, tu
 escuela, el título, la fórmula «Para optar el Título Profesional de…», tu
 nombre, el de tu asesor y el año. El diseño se tomó de tesis reales publicadas
 en Cybertesis, no de una plantilla inventada.
+
+El proyecto lleva una primera página con los mismos datos generales y **sin
+escudo**: el escudo es de la carátula de la tesis (Anexo 2A de la
+RR N.° 00744-R-20), y la guía de proyecto de Economía solo pide que «la Primera
+página debe contener datos de carácter general». Mientras no tengas asesor
+designado, el bloque del asesor no se imprime.
 
 **Si abres el archivo de «Desarrollo» y no ves la carátula, está bien.** El
 art. 13 parte la tesis en dos: el de Desarrollo lleva el cuerpo y nada más

@@ -7,8 +7,9 @@ Qué hace esta herramienta:
 
 1. Toma los `.qmd` de `proyecto/`, en orden.
 2. Los renderiza a .docx con la plantilla del perfil activo, igual que la tesis.
-3. Le antepone la **carátula con el escudo de la UNMSM**, con el rótulo
-   «PROYECTO DE TESIS» en lugar de «TESIS».
+3. Le antepone la **primera página con los datos generales**, con el rótulo
+   «PROYECTO DE TESIS» y **sin el escudo**, que es de la carátula de la tesis
+   (Anexo 2A); ver `herramientas/caratula.py`.
 4. Convierte el .docx a PDF.
 5. Comprueba que estén las secciones que el perfil exige para el proyecto.
 
@@ -212,7 +213,7 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
         avisos = caratula.anteponer(destino, datos, perfil, "proyecto", raiz=raiz)
         for aviso in avisos:
             inf.aviso("Y14", aviso)
-        inf.info("Y09", "carátula del proyecto insertada, con el escudo de la UNMSM")
+        inf.info("Y09", "primera página del proyecto insertada (datos generales, sin escudo)")
     except Exception as e:  # noqa: BLE001
         inf.aviso("Y10", f"no se pudo insertar la carátula: {e}. El contenido del "
                          f"proyecto está bien")
