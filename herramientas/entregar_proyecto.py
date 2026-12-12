@@ -176,8 +176,13 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
 
     # La carátula del proyecto necesita lo mismo que la de la tesis, pero aquí
     # nada de esto bloquea: el proyecto se genera incompleto y se completa.
-    for falta in caratula.faltantes(datos, perfil):
+    for falta in caratula.faltantes(datos, perfil, "proyecto"):
         inf.aviso("Y04", f"la carátula del proyecto va incompleta: falta {falta}")
+    asesor = datos.get("asesor") or {}
+    if not (asesor.get("nombres_y_apellidos") or asesor.get("apellidos")):
+        inf.info("Y16", "aún no hay asesor en los datos de entrega: la primera "
+                        "página del proyecto sale sin el bloque ASESOR. Cuando lo "
+                        "tengas, agrégalo en `entregables/datos_de_entrega.yaml`")
 
     revisar_secciones(raiz, perfil, inf, enfoque)
 

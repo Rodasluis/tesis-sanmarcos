@@ -89,8 +89,9 @@ def test_una_seccion_ausente_es_aviso_y_no_bloquea(proyecto):
 
 # --- nada bloquea por falta del asesor ------------------------------------
 
-def test_sin_datos_del_asesor_avisa_pero_sigue(proyecto):
-    """El tesista avanza aunque todavía no tenga asesor designado."""
+def test_sin_datos_del_asesor_lo_anota_sin_avisar(proyecto):
+    """El tesista avanza aunque todavía no tenga asesor designado, y el
+    proyecto no lo exige: es una nota, no un aviso de carátula incompleta."""
     _proyecto_listo(proyecto)
     datos = (proyecto / "entregables" / "datos_de_entrega.yaml").read_text(
         encoding="utf8")
@@ -100,7 +101,8 @@ def test_sin_datos_del_asesor_avisa_pero_sigue(proyecto):
 
     inf = entregar_proyecto.preparar(proyecto, solo_comprobar=True)
     assert not inf.hay_errores, [h.como_linea() for h in inf.errores]
-    assert any("asesor" in h.mensaje for h in inf.avisos)
+    assert not any("asesor" in h.mensaje for h in inf.avisos)
+    assert any(h.codigo == "Y16" for h in inf.de_nivel("info"))
 
 
 # --- el render de la entrega ----------------------------------------------

@@ -31,6 +31,14 @@ escudo, facultad, escuela profesional, título, la fórmula «Tesis para optar a
 título profesional de…», nombres y apellidos del bachiller, nombres y apellidos
 del asesor, y fecha.
 
+## La fecha: mes y año
+
+Las dos carátulas observadas ponen solo el año, pero el Anexo 2A pide la fecha
+con **mes y año** (`normativa/requisitos.md`). Manda la norma: si los datos de
+entrega traen `mes`, la última línea dice «Diciembre de 2026»; si no lo traen,
+sale solo el año y `faltantes()` lo reclama para la tesis. En el proyecto no se
+reclama, porque su primera página solo pide datos de carácter general.
+
 ## Dos detalles que se ven en las carátulas reales y no en la norma
 
 - **Se usa el escudo solo**, sin la palabra «UNMSM» debajo. El nombre de la
@@ -154,6 +162,36 @@ def _rotulo_asesor(asesor: dict) -> str:
     return "ASESOR"
 
 
+#: Los meses tal como se escriben en la fecha de la carátula.
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+         "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def _mes(datos: dict) -> str | None:
+    """El mes de los datos de entrega, como nombre; None si falta o no se entiende.
+
+    Acepta el nombre («diciembre», «Diciembre», «setiembre») o el número (12).
+    """
+    crudo = datos.get("mes")
+    if crudo is None or str(crudo).strip() == "":
+        return None
+    texto = str(crudo).strip().lower()
+    if texto.isdigit() and 1 <= int(texto) <= 12:
+        return MESES[int(texto) - 1]
+    if texto == "setiembre":
+        return "setiembre"
+    return texto if texto in MESES else None
+
+
+def fecha(datos: dict) -> str:
+    """La línea de fecha de la carátula: «Diciembre de 2026», o solo el año."""
+    anio = str(datos.get("anio") or "").strip()
+    mes = _mes(datos)
+    if mes and anio:
+        return f"{mes.capitalize()} de {anio}"
+    return anio
+
+
 def _nombre_de_asesor(asesor: dict) -> str:
     """Grado + nombre, con los apellidos en versales si vienen separados."""
     if asesor.get("apellidos") or asesor.get("nombres"):
@@ -236,7 +274,7 @@ def construir(doc, datos: dict, perfil, tipo: str = "tesis",
     ultimo.paragraph_format.space_after = Pt(54)
 
     _parrafo(doc, "Lima, Perú", tamano=12)
-    _parrafo(doc, str(datos.get("anio") or ""), tamano=12)
+    _parrafo(doc, fecha(datos), tamano=12)
 
     if salto_al_final:
         doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
@@ -279,12 +317,17 @@ def texto_plano(datos: dict, perfil, tipo: str = "tesis") -> str:
         lineas += ["", _rotulo_asesor(asesor), _nombre_de_asesor(asesor)]
     for campo in _campos_adicionales(perfil):
         lineas += ["", campo["rotulo"], str(datos.get(campo["campo"]) or "")]
-    lineas += ["", "Lima, Perú", str(datos.get("anio") or "")]
+    lineas += ["", "Lima, Perú", fecha(datos)]
     return "\n".join(lineas)
 
 
-def faltantes(datos: dict, perfil) -> list[str]:
-    """Qué le falta a la carátula para estar completa, en palabras del tesista."""
+def faltantes(datos: dict, perfil, tipo: str = "tesis") -> list[str]:
+    """Qué le falta a la carátula para estar completa, en palabras del tesista.
+
+    El asesor y el mes solo se reclaman en la tesis: la primera página del
+    proyecto pide datos de carácter general, y el bloque ASESOR del proyecto se
+    omite mientras no haya asesor designado.
+    """
     falta = []
     if not str(datos.get("titulo") or "").strip():
         falta.append("el título de la tesis")
@@ -298,10 +341,18 @@ def faltantes(datos: dict, perfil) -> list[str]:
     if not (datos.get("autores") or []):
         falta.append("los autores")
     asesor = datos.get("asesor") or {}
-    if not (asesor.get("nombres_y_apellidos") or asesor.get("apellidos")):
+    if tipo != "proyecto" and not (asesor.get("nombres_y_apellidos")
+                                   or asesor.get("apellidos")):
         falta.append("el nombre del asesor")
     if not str(datos.get("anio") or "").strip():
         falta.append("el año")
+    if tipo != "proyecto" and _mes(datos) is None:
+        if str(datos.get("mes") or "").strip():
+            falta.append(f"un mes reconocible: «{datos.get('mes')}» no lo es "
+                         f"(escribe el nombre, p. ej. «diciembre», o el número)")
+        else:
+            falta.append("el mes de sustentación: el Anexo 2A pide la fecha con "
+                         "mes y año")
     return falta
 
 
