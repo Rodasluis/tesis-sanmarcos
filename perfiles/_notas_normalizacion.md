@@ -65,8 +65,10 @@ diferencia afecta al fondo, no se normaliza: se registra en
 
 4. **Ausencia de informe final.** La guía no define el informe final.
    *Decisión:* el perfil no lo inventa. Declara `informe_final.origen:
-   esquema_capitular` heredando la estructura del Anexo 2B, y advierte que si el
-   esquema capitular aprobado se aparta del Anexo 2B, prevalece el Anexo 2B.
+   herencia`: rige el Anexo 2B del perfil base, y el esquema capitular aprobado
+   en el proyecto solo ordena los capítulos dentro de él. Si se aparta del
+   Anexo 2B, prevalece el Anexo 2B. (Antes decía `esquema_capitular`; se cambió
+   cuando la guía dejó de presentarse como norma, ver `conflictos.md`, C-03.)
 
 ---
 

@@ -37,8 +37,10 @@ Busca en particular:
 - **Denominaciones cambiadas.** El perfil debe usar las palabras de la norma,
   aunque suenen peor. «Definición y planteamiento del problema» no es
   «Planteamiento del problema».
-- **Orden alterado.** En `economia-fce` la hipótesis va antes de los objetivos.
-  Un perfil que lo "ordena bien" está mintiendo sobre la norma.
+- **Orden alterado.** En `economia-fce` la guía de la escuela pone la
+  hipótesis antes de los objetivos. Esa guía no tiene rango normativo (C-03),
+  pero es la fuente que el perfil dice seguir para el proyecto: un perfil que
+  lo "ordena bien" está mintiendo sobre su fuente.
 - **Obligatorio contra recomendado.** Lo más frecuente: convertir en obligatorio
   algo que la norma no exige. Si la guía de Economía no pide matriz de
   consistencia, el perfil no puede pedirla.
