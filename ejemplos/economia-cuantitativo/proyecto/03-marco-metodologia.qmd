@@ -1,4 +1,4 @@
-# Marco teórico
+# 4. Marco teórico
 
 El mecanismo por el que la conectividad elevaría la productividad no es uno sino
 varios: reduce costos de búsqueda y de coordinación, permite reorganizar
@@ -28,9 +28,9 @@ internet*: porcentaje de la población que usó internet en los últimos tres
 meses. *Asociación condicional*: la relación que queda entre dos variables tras
 descontar las demás del modelo; no implica causalidad.
 
-# Metodología
+# 5. Metodología
 
-## Consideraciones metodológicas
+## 5.1 Consideraciones metodológicas
 
 **Diseño.** Estudio observacional de panel, cuantitativo, de alcance
 descriptivo-asociativo. No hay intervención ni asignación.
@@ -64,7 +64,7 @@ principal, con controles, sin el Perú, hasta 2019 y en primeras diferencias— 
 **Aspectos éticos.** No se recolecta información de personas y no hay datos
 personales. Las fuentes son secundarias, públicas y se citan con su licencia.
 
-## Limitaciones previstas
+## 5.2 Limitaciones previstas
 
 La unidad de análisis es el país, de modo que los promedios nacionales esconden
 heterogeneidad interna. El diseño no identifica un efecto causal: los efectos

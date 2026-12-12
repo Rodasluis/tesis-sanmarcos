@@ -20,9 +20,9 @@ muestra que los resultados dependen de qué indicador de conectividad se mida.
 La importancia es concreta: si la asociación agregada no se sostiene al mirar
 dentro de cada país, el argumento que la invoca necesita otro respaldo.
 
-# Definición y planteamiento del problema
+# 1. Definición y planteamiento del problema
 
-## Identificación del problema
+## 1.1 Identificación del problema
 
 La inversión pública en conectividad compite con otros usos del presupuesto.
 Sostener que vale la pena por su efecto en la productividad exige evidencia de
@@ -30,14 +30,14 @@ que la relación existe donde se la invoca —a nivel agregado, en países de
 ingreso medio— y no solo al nivel de la empresa, que es donde se la ha medido
 mejor [@Brynjolfsson_2000].
 
-## Delimitación del problema
+## 1.2 Delimitación del problema
 
 El estudio se limita a 17 países de América Latina continental y del Caribe
 hispanohablante, entre 2010 y 2023, con datos agregados por país y año
 publicados por el Banco Mundial [@bancomundial2026wdi]. No cubre empresas,
 hogares ni regiones subnacionales.
 
-## Formulación del problema
+## 1.3 Formulación del problema
 
 **Pregunta general.** ¿Existe una asociación entre la penetración de internet y
 la productividad laboral en los países de América Latina entre 2010 y 2023, una
@@ -52,7 +52,7 @@ región?
 3. ¿El resultado depende de la inclusión del Perú, de los años de la pandemia o
    de la forma funcional?
 
-## Justificación del estudio
+## 1.4 Justificación del estudio
 
 Un organismo que evalúa un programa de conectividad necesita saber si la
 evidencia agregada que suele citarse se sostiene en países como el Perú. Si no

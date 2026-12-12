@@ -94,6 +94,22 @@ def titulos_del_esquema(perfil, enfoque: str | None = None) -> list[str]:
     return titulos
 
 
+def numeros_del_esquema(perfil, enfoque: str | None = None) -> dict[str, str]:
+    """El número que el perfil da a cada sección del esquema, si le da uno."""
+    proyecto = perfil.get("proyecto") or {}
+    crudas = proyecto.get("secciones") or []
+    if not crudas and enfoque:
+        modelo = (proyecto.get("modelos") or {}).get(enfoque) or {}
+        crudas = modelo.get("secciones") or []
+    numeros = {}
+    for s in crudas:
+        if isinstance(s, dict) and s.get("numero") is not None:
+            t = s.get("titulo") or s.get("parte")
+            if t:
+                numeros[str(t)] = str(s["numero"])
+    return numeros
+
+
 def secciones_esperadas(perfil, enfoque: str | None = None) -> list[str]:
     """Las del esquema que el tesista sí tiene que escribir en `proyecto/`."""
     fuera = LA_PONE_LA_CARATULA + LO_PONE_WORD
@@ -109,8 +125,62 @@ def _normalizar(texto: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", " ", t.lower())).strip()
 
 
+def encabezados_del_proyecto(raiz: pathlib.Path) -> list[tuple[int, str]]:
+    """(nivel, texto) de cada título Markdown de `proyecto/`, en orden de lectura.
+
+    Se saltan los bloques de código: un `# comentario` de Python no es un título.
+    """
+    import re
+    patron = re.compile(r"^(#{1,6})\s+(.*?)\s*(\{[^}]*\})?\s*$")
+    salida = []
+    for ruta in capitulos_del_proyecto(raiz):
+        en_codigo = False
+        for linea in ruta.read_text(encoding="utf8", errors="replace").splitlines():
+            if linea.lstrip().startswith(("```", "~~~")):
+                en_codigo = not en_codigo
+                continue
+            m = None if en_codigo else patron.match(linea)
+            if m and m.group(2):
+                salida.append((len(m.group(1)), m.group(2)))
+    return salida
+
+
+def _buscar_encabezado(encabezados: list[tuple[int, str]], titulo: str) -> int | None:
+    """Posición del título de sección que corresponde a `titulo`, o None.
+
+    Se prefiere un título de primer nivel; si no hay, cualquiera.
+    """
+    buscado = f" {_normalizar(titulo)} "
+    for solo_primer_nivel in (True, False):
+        for i, (nivel, texto) in enumerate(encabezados):
+            if solo_primer_nivel and nivel != 1:
+                continue
+            if buscado in f" {_normalizar(texto)} ":
+                return i
+    return None
+
+
+def _lleva_numero(encabezado: str, titulo: str, numero: str) -> bool:
+    """¿El título escrito lleva el número que el perfil da a la sección?
+
+    Vale «1. Definición…» para el número 1, y «CAPÍTULO I. El problema…» para
+    una sección que el perfil ya titula «CAPITULO I».
+    """
+    n, t = _normalizar(numero), _normalizar(titulo)
+    if n in t.split():
+        return True
+    h = f" {_normalizar(encabezado)} "
+    antes = h[:h.find(f" {t} ")].split()
+    return bool(antes) and antes[-1] == n
+
+
 def revisar_secciones(raiz: pathlib.Path, perfil, inf: Informe,
                       enfoque: str | None = None) -> None:
+    """Comprueba que cada sección del perfil esté como título, en orden y numerada.
+
+    Quarto no numera solo (`number-sections: false`), así que el número de cada
+    sección se escribe en su título, como en la norma o la guía.
+    """
     esperadas = secciones_esperadas(perfil, enfoque)
     if not esperadas:
         inf.info("Y05", "el perfil no define secciones propias para el proyecto: "
@@ -125,6 +195,29 @@ def revisar_secciones(raiz: pathlib.Path, perfil, inf: Informe,
     for t in faltan:
         inf.aviso("Y06", f"no se encontró la sección «{t}» que el perfil pide para "
                          f"el proyecto")
+
+    encabezados = encabezados_del_proyecto(raiz)
+    numeros = numeros_del_esquema(perfil, enfoque)
+    halladas = []
+    for t in esperadas:
+        if t in faltan:
+            continue
+        i = _buscar_encabezado(encabezados, t)
+        if i is None:
+            inf.aviso("Y06", f"«{t}» aparece en el texto, pero no como título de "
+                             f"sección")
+            continue
+        halladas.append((t, i))
+        n = numeros.get(t)
+        if n is not None and not _lleva_numero(encabezados[i][1], t, n):
+            inf.aviso("Y17", f"el título «{encabezados[i][1]}» debería llevar el "
+                             f"número {n}, como en el esquema del perfil. Quarto no "
+                             f"numera solo: escríbelo en el título")
+    from itertools import pairwise
+    for (t1, i1), (t2, i2) in pairwise(halladas):
+        if i2 < i1:
+            inf.aviso("Y18", f"«{t2}» va antes que «{t1}», pero el esquema del "
+                             f"perfil las ordena al revés")
 
     if any(t.strip().lower() in LO_PONE_WORD
            for t in titulos_del_esquema(perfil, enfoque)):
