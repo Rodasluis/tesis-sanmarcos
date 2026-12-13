@@ -47,7 +47,7 @@ El archivo `PAUTAS PARA SUSTENTACION DE TESIS.docx` regula, por su contenido, la
 
 ## C-03 · El documento de Economía no acredita rango normativo — CERRADO
 
-**Estado:** abierto.
+**Estado:** cerrado el 23/10/2026, por decisión del tesista (ver abajo).
 
 El documento no contiene número de resolución, fecha, firma ni código de verificación, y él mismo se declara "GUIA BREVE […] en concordancia con el Reglamento General de Grados y Títulos". Por su parte, la directiva general RR 00744-R-20 §6.3 exige que la **facultad apruebe** la normativa específica y establezca la estructura del cuerpo de los documentos, "previa conformidad del Vicerrectorado Académico de Pregrado".
 

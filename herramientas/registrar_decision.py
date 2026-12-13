@@ -229,8 +229,15 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     try:
-        crudo = sys.stdin.read() if args.stdin else args.json.read_text(encoding="utf8")
+        # La entrada estándar se lee en bytes y se decodifica como UTF-8: en
+        # Windows, sys.stdin usa la página de códigos local (cp1252) y
+        # convertía «sí» en «sÃ­» dentro de la respuesta textual del tesista.
+        crudo = (sys.stdin.buffer.read().decode("utf-8-sig") if args.stdin
+                 else args.json.read_text(encoding="utf-8-sig"))
         datos = json.loads(crudo)
+    except UnicodeDecodeError as e:
+        print(f"ERROR: la decisión no está en UTF-8: {e}", file=sys.stderr)
+        return 2
     except json.JSONDecodeError as e:
         print(f"ERROR: el JSON no es válido: {e}", file=sys.stderr)
         return 2

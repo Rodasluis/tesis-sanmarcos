@@ -1,4 +1,4 @@
-# Esquema del proyecto de investigación
+# 6. Esquema del proyecto de investigación
 
 Esquema capitular tentativo de la tesis, en el orden del Anexo 2B de la
 RR N.° 00744-R-20, modelo cuantitativo:
@@ -13,7 +13,23 @@ RR N.° 00744-R-20, modelo cuantitativo:
 | VI. Discusión | Contraste con la literatura y límites de la conclusión |
 | VII. Conclusiones y recomendaciones | Una conclusión por objetivo y recomendaciones |
 
-# Cronograma
+# 7. Bibliografía
+
+Las referencias citadas en este proyecto se listan a continuación, en el estilo
+que fije el perfil de la escuela.
+
+::: {#refs}
+:::
+
+# 8. Anexos
+
+**Anexo 1. Matriz de consistencia.** Relaciona problema, objetivos, hipótesis,
+variables y metodología. Se adjunta en hoja aparte.
+
+**Anexo 2. Matriz de operacionalización de variables.** Indicador del Banco
+Mundial, definición, unidad de medida y nombre de la variable en el panel.
+
+**Anexo 3. Cronograma.**
 
 | Actividad | Mes 1 | Mes 2 | Mes 3 | Mes 4 | Mes 5 | Mes 6 |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -25,7 +41,7 @@ RR N.° 00744-R-20, modelo cuantitativo:
 | Revisión y corrección | | | | | X | X |
 | Presentación para sustentación | | | | | | X |
 
-# Presupuesto
+**Anexo 4. Presupuesto.**
 
 | Rubro | Monto estimado (S/) |
 |---|---:|
@@ -37,19 +53,3 @@ RR N.° 00744-R-20, modelo cuantitativo:
 
 Los datos son de acceso abierto y gratuito, de modo que el proyecto no requiere
 financiamiento para su recolección.
-
-# Bibliografía
-
-Las referencias citadas en este proyecto se listan a continuación, en el estilo
-que fije el perfil de la escuela.
-
-::: {#refs}
-:::
-
-# Anexos
-
-**Anexo 1. Matriz de consistencia.** Relaciona problema, objetivos, hipótesis,
-variables y metodología. Se adjunta en hoja aparte.
-
-**Anexo 2. Matriz de operacionalización de variables.** Indicador del Banco
-Mundial, definición, unidad de medida y nombre de la variable en el panel.

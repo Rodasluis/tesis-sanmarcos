@@ -1,4 +1,4 @@
-# Hipótesis
+# 2. Hipótesis
 
 **Hipótesis general.** La penetración de internet se asocia positivamente con la
 productividad laboral en los países de América Latina, incluso después de
@@ -18,7 +18,7 @@ para que el resultado pueda contradecirla.
 3. El signo y la significancia no dependen de la inclusión del Perú, de los años
    de la pandemia ni de la forma funcional.
 
-# Objetivos
+# 3. Objetivos
 
 **Objetivo general.** Estimar la asociación entre la penetración de internet y la
 productividad laboral en 17 países de América Latina entre 2010 y 2023,

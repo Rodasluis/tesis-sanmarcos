@@ -66,7 +66,11 @@ hipotesis_fuente: >-
   hipótesis en el III. Es la particularidad más marcada de este perfil.
 
 proyecto:
-  definido_por_norma: true
+  # La estructura del proyecto sale de la guía de la escuela, que no tiene rango
+  # normativo (ver documentos_complementarios y normativa/conflictos.md, C-03).
+  # Se sigue porque es lo que la escuela pide en la práctica, no porque una
+  # norma la imponga.
+  definido_por_norma: false
   orden_particular: hipótesis antes de objetivos
   items_excluibles_con_justificacion: true
   items_excluibles_fuente: >-
@@ -125,12 +129,12 @@ proyecto:
     presupuesto. verificar_estructura.py no debe reclamarlos en este perfil.
 
 informe_final:
-  origen: esquema_capitular
+  origen: herencia
   hereda: unmsm-general
   regla: >-
-    La guía no define el informe final. Se construye desde el esquema capitular
-    del ítem 6, aprobado por el tesista, y debe encajar en la estructura del
-    Anexo 2B del perfil base. Si el esquema capitular aprobado se aparta del
+    La guía no define el informe final, así que rige el Anexo 2B del perfil
+    base. El esquema capitular del ítem 6 del proyecto, aprobado por el
+    tesista, ordena los capítulos dentro de esa estructura. Si se aparta del
     Anexo 2B, prevalece el Anexo 2B y la diferencia se registra en decisiones/.
 
 etica:

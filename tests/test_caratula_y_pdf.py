@@ -22,6 +22,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DATOS = {
     "titulo": "Una tesis de prueba sobre algo medible",
     "anio": 2026,
+    "mes": "diciembre",
     "facultad": "Facultad de Prueba",
     "escuela": "Escuela Profesional de Prueba",
     "titulo_profesional": "Licenciado en Pruebas",
@@ -83,7 +84,7 @@ def test_la_caratula_sigue_el_orden_de_las_tesis_publicadas(perfil):
                 "Facultad de Prueba",
                 "Escuela Profesional de Prueba"]
     assert lineas[:5] == esperado
-    assert lineas[-2:] == ["Lima, Perú", "2026"]
+    assert lineas[-2:] == ["Lima, Perú", "Diciembre de 2026"]
 
 
 def test_los_apellidos_van_en_versales():
@@ -119,6 +120,26 @@ def test_los_faltantes_se_nombran_en_palabras_del_tesista(perfil):
     assert any("título de la tesis" in f for f in faltan)
     assert any("escuela" in f for f in faltan)
     assert caratula.faltantes(DATOS, perfil) == []
+
+
+def test_la_fecha_de_la_tesis_lleva_mes_y_anio(perfil):
+    """El Anexo 2A pide la fecha con mes y año, aunque en la práctica se vea solo el año."""
+    assert caratula.fecha({"anio": 2026, "mes": "diciembre"}) == "Diciembre de 2026"
+    assert caratula.fecha({"anio": 2026, "mes": 12}) == "Diciembre de 2026"
+    assert caratula.fecha({"anio": 2026, "mes": "Setiembre"}) == "Setiembre de 2026"
+    assert caratula.fecha({"anio": 2026}) == "2026"
+
+    sin_mes = {k: v for k, v in DATOS.items() if k != "mes"}
+    assert any("mes" in f for f in caratula.faltantes(sin_mes, perfil, "tesis"))
+    raro = {**DATOS, "mes": "diciembrito"}
+    assert any("reconocible" in f for f in caratula.faltantes(raro, perfil))
+
+
+def test_el_proyecto_no_reclama_asesor_ni_mes(perfil):
+    """La primera página del proyecto pide datos generales: sin asesor no falta nada."""
+    sin_asesor_ni_mes = {k: v for k, v in DATOS.items() if k not in ("asesor", "mes")}
+    assert caratula.faltantes(sin_asesor_ni_mes, perfil, "proyecto") == []
+    assert any("asesor" in f for f in caratula.faltantes(sin_asesor_ni_mes, perfil))
 
 
 def test_un_proyecto_sin_escudo_usa_el_del_repositorio(tmp_path, perfil):

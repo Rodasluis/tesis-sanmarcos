@@ -89,8 +89,9 @@ def test_una_seccion_ausente_es_aviso_y_no_bloquea(proyecto):
 
 # --- nada bloquea por falta del asesor ------------------------------------
 
-def test_sin_datos_del_asesor_avisa_pero_sigue(proyecto):
-    """El tesista avanza aunque todavía no tenga asesor designado."""
+def test_sin_datos_del_asesor_lo_anota_sin_avisar(proyecto):
+    """El tesista avanza aunque todavía no tenga asesor designado, y el
+    proyecto no lo exige: es una nota, no un aviso de carátula incompleta."""
     _proyecto_listo(proyecto)
     datos = (proyecto / "entregables" / "datos_de_entrega.yaml").read_text(
         encoding="utf8")
@@ -100,7 +101,8 @@ def test_sin_datos_del_asesor_avisa_pero_sigue(proyecto):
 
     inf = entregar_proyecto.preparar(proyecto, solo_comprobar=True)
     assert not inf.hay_errores, [h.como_linea() for h in inf.errores]
-    assert any("asesor" in h.mensaje for h in inf.avisos)
+    assert not any("asesor" in h.mensaje for h in inf.avisos)
+    assert any(h.codigo == "Y16" for h in inf.de_nivel("info"))
 
 
 # --- el render de la entrega ----------------------------------------------
@@ -285,3 +287,77 @@ def test_el_enfoque_declarado_elige_el_esquema(proyecto):
     faltan = [h.mensaje for h in inf.avisos if h.codigo == "Y06"]
     assert len(faltan) == 5, "un proyecto de dos secciones no cumple el anexo D"
     assert not inf.hay_errores, "faltar secciones avisa, no bloquea"
+
+
+# --- títulos, orden y numeración de las secciones --------------------------
+
+ESQUEMA_ECONOMIA = """\
+# Introducción
+
+Texto.
+
+```{python}
+# Hipótesis: un comentario de código no es un título
+```
+
+# 1. Definición y planteamiento del problema
+
+# 2. Hipótesis
+
+# 3. Objetivos
+
+# 4. Marco teórico
+
+# 5. Metodología
+
+# 6. Esquema del proyecto de investigación
+
+# 7. Bibliografía
+
+# 8. Anexos
+"""
+
+
+def _revisar_economia(raiz: pathlib.Path, texto: str):
+    from herramientas.informe import Informe
+    (raiz / "proyecto").mkdir(parents=True, exist_ok=True)
+    (raiz / "proyecto" / "01.qmd").write_text(texto, encoding="utf8")
+    inf = Informe("p", "p", raiz=raiz)
+    entregar_proyecto.revisar_secciones(raiz, cargar("economia-fce"), inf)
+    return {h.codigo for h in inf.avisos}, inf
+
+
+def test_un_proyecto_con_titulos_en_orden_y_numerados_no_avisa(tmp_path):
+    codigos, inf = _revisar_economia(tmp_path, ESQUEMA_ECONOMIA)
+    assert not codigos, [h.como_linea() for h in inf.avisos]
+
+
+def test_una_seccion_sin_su_numero_avisa(tmp_path):
+    codigos, _ = _revisar_economia(
+        tmp_path, ESQUEMA_ECONOMIA.replace("# 2. Hipótesis", "# Hipótesis"))
+    assert codigos == {"Y17"}
+
+
+def test_una_seccion_fuera_de_orden_avisa(tmp_path):
+    """En la guía de Economía la hipótesis va antes que los objetivos."""
+    alterado = (ESQUEMA_ECONOMIA.replace("# 2. Hipótesis", "@@")
+                .replace("# 3. Objetivos", "# 2. Hipótesis")
+                .replace("@@", "# 3. Objetivos"))
+    codigos, _ = _revisar_economia(tmp_path, alterado)
+    assert "Y18" in codigos
+
+
+def test_una_seccion_que_solo_aparece_en_el_texto_no_cuenta(tmp_path):
+    alterado = ESQUEMA_ECONOMIA.replace("# 4. Marco teórico",
+                                        "El marco teórico se verá luego.")
+    codigos, inf = _revisar_economia(tmp_path, alterado)
+    assert "Y06" in codigos
+    assert any("no como título" in h.mensaje for h in inf.avisos)
+
+
+def test_un_capitulo_que_ya_lleva_el_numero_en_el_titulo_pasa():
+    """Medicina titula «CAPITULO I»: el número ya está en el nombre."""
+    assert entregar_proyecto._lleva_numero(
+        "CAPÍTULO I. El problema de investigación", "CAPITULO I", "I")
+    assert not entregar_proyecto._lleva_numero("Hipótesis", "Hipótesis", "2")
+    assert entregar_proyecto._lleva_numero("2. Hipótesis", "Hipótesis", "2")

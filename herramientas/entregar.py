@@ -59,6 +59,7 @@ PLANTILLA_DATOS = """\
 
 titulo: ""                 # título exacto de la tesis
 anio: null                 # año de sustentación, p. ej. 2026
+mes: ""                    # mes de sustentación, p. ej. diciembre (Anexo 2A: mes y año)
 
 autores:                   # hasta tres (RR 00744-R-20, §7.2 a)
   - apellidos: ""
