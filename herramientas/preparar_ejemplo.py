@@ -203,14 +203,16 @@ def comprobar_render(nombre: str, destino_base: pathlib.Path) -> list[str]:
 
 
 def comprobar_entregables(nombre: str, destino_base: pathlib.Path) -> list[str]:
-    """¿Salieron los cuatro entregables, y llevan el escudo en la carátula?
+    """¿Salieron los cuatro entregables, y lleva cada uno la primera página que le toca?
 
     Son cuatro porque son dos documentos —proyecto de tesis y tesis— en dos
     formatos: .docx para la evaluación de originalidad (art. 13) y PDF para el
     depósito en Cybertesis (RR N.° 06893-R-18).
 
     Lo del escudo se comprueba aparte porque es el fallo que no avisa: el .docx
-    se abre, dice que tiene una imagen, y la primera página sale en blanco.
+    se abre, dice que tiene una imagen, y la primera página sale en blanco. La
+    tesis lo lleva (Anexo 2A); el proyecto no, porque su primera página es de
+    datos generales (ver `herramientas/caratula.py`).
     """
     import docx
 
@@ -234,17 +236,25 @@ def comprobar_entregables(nombre: str, destino_base: pathlib.Path) -> list[str]:
         if not hallados:
             problemas.append(f"{nombre}: no se generó el {etiqueta}")
 
-    # La carátula va en el de Complemento (art. 13 A.2 b), no en el de
-    # Desarrollo, que la norma describe como el documento «sin carátula».
-    for patron in ("PROYECTO/*.docx", "TEXTO/*Protocolo y Complemento*.docx"):
+    # La carátula de la tesis va en el de Complemento (art. 13 A.2 b), no en el
+    # de Desarrollo, que la norma describe como el documento «sin carátula».
+    # La primera página del proyecto no lleva escudo.
+    for patron, lleva_escudo in (("PROYECTO/*.docx", False),
+                                 ("TEXTO/*Protocolo y Complemento*.docx", True)):
         for archivo in raiz.glob(patron):
             doc = docx.Document(str(archivo))
             if not doc.paragraphs:
                 problemas.append(f"{nombre}: {archivo.name} salió vacío")
-            elif "<w:drawing" not in doc.paragraphs[0]._p.xml:
+                continue
+            tiene = "<w:drawing" in doc.paragraphs[0]._p.xml
+            if lleva_escudo and not tiene:
                 problemas.append(
                     f"{nombre}: {archivo.name} no lleva el escudo en la "
                     f"primera página")
+            elif not lleva_escudo and tiene:
+                problemas.append(
+                    f"{nombre}: {archivo.name} lleva escudo, y el proyecto "
+                    f"no lo lleva: es de la carátula de la tesis")
     return problemas
 
 
@@ -275,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         if problemas:
             return 1
         for nombre in objetivos:
-            print(f"  {nombre}: proyecto y tesis, en .docx y PDF, con escudo")
+            print(f"  {nombre}: proyecto y tesis, en .docx y PDF; escudo solo en la tesis")
         return 0
 
     if args.comprobar_render:

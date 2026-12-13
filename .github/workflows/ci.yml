@@ -89,7 +89,8 @@ jobs:
 
       - name: Generar los entregables de los dos ejemplos
         # Es la prueba de punta a punta que importa: proyecto de tesis y tesis,
-        # cada uno en .docx y PDF, con la carátula y el escudo de la UNMSM.
+        # cada uno en .docx y PDF; la carátula de la tesis con el escudo de la
+        # UNMSM, y la primera página del proyecto sin él.
         env:
           QUARTO_PYTHON: ${{ github.workspace }}/.venv/bin/python
         run: |
@@ -102,9 +103,9 @@ jobs:
           done
 
       - name: Comprobar la carátula, el escudo y el reparto del art. 13
-        # Comprueba que estén los cuatro entregables, que la carátula lleve el
-        # escudo y que sea el archivo de «Protocolo y Complemento» quien la
-        # lleve: el art. 13 A.2 a) describe el de Desarrollo como el documento
+        # Comprueba que estén los cuatro entregables, que la carátula de la
+        # tesis lleve el escudo y el proyecto no, y que sea el archivo de
+        # «Protocolo y Complemento» quien la lleve: el art. 13 A.2 a) describe el de Desarrollo como el documento
         # «sin carátula […] ni referencias bibliográficas».
         run: |
           for ejemplo in economia-cuantitativo medicina-cualitativo; do

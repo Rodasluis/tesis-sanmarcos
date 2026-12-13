@@ -197,7 +197,9 @@ def test_el_proyecto_se_genera_entero(proyecto):
 
     import docx
     doc = docx.Document(str(generados[0]))
-    assert "<w:drawing" in doc.paragraphs[0]._p.xml, "falta el escudo"
+    # El proyecto no lleva escudo: es de la carátula de la tesis (Anexo 2A).
+    assert "<w:drawing" not in doc.paragraphs[0]._p.xml, "el proyecto no lleva escudo"
+    assert doc.paragraphs[0].text == "Universidad Nacional Mayor de San Marcos"
     textos = [p.text for p in doc.paragraphs if p.text.strip()]
     assert "PROYECTO DE TESIS" in textos
 

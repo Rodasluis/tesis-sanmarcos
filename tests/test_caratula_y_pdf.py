@@ -175,6 +175,29 @@ def test_el_escudo_llega_al_primer_parrafo(tmp_path, perfil):
         "el primer párrafo no lleva el escudo")
 
 
+def test_el_proyecto_no_lleva_escudo(tmp_path, perfil):
+    """El escudo es de la carátula de la tesis (Anexo 2A), no del proyecto.
+
+    La guía de Economía pide para el proyecto una primera página con «datos de
+    carácter general». Si el escudo reapareciera, el proyecto saldría con el
+    formato de otra etapa.
+    """
+    assert "[escudo de la UNMSM]" not in caratula.texto_plano(DATOS, perfil, "proyecto")
+    ruta = tmp_path / "proyecto.docx"
+    _documento_con_cuerpo(ruta)
+    avisos = caratula.anteponer(ruta, DATOS, perfil, "proyecto", raiz=RAIZ)
+    assert not any("escudo" in a for a in avisos)
+    doc = docx.Document(str(ruta))
+    assert "<w:drawing" not in doc.element.body.xml
+    assert doc.paragraphs[0].text == "Universidad Nacional Mayor de San Marcos"
+
+
+def test_el_proyecto_sin_asesor_no_imprime_el_rotulo(perfil):
+    datos = dict(DATOS, asesor={})
+    texto = caratula.texto_plano(datos, perfil, "proyecto")
+    assert "ASESOR" not in texto and "ASESORA" not in texto
+
+
 def test_la_imagen_conserva_su_relacion(tmp_path, perfil):
     """El otro modo de perder el escudo sin que nada falle.
 

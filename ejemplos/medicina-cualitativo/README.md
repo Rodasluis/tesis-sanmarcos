@@ -107,7 +107,8 @@ sale:
 ## Hasta dónde llega
 
 Trae las decisiones registradas de las etapas 0 a 6 y genera sus cuatro
-entregables: proyecto y tesis, cada uno en .docx y PDF, con carátula y escudo.
+entregables: proyecto y tesis, cada uno en .docx y PDF, con su primera página
+(el escudo, solo en la carátula de la tesis).
 
 No trae decisiones registradas de las etapas 7 a 10 —jurado, verificación,
 entrega y sustentación—, igual que el ejemplo cuantitativo. Lo que no tiene, y
