@@ -329,6 +329,19 @@ def verificar(raiz: pathlib.Path = RAIZ, sin_red: bool = False,
         externo_titulo = datos.get("titulo", "")
         if externo_titulo and e.titulo_limpio:
             sem = parecido(e.titulo_limpio, externo_titulo)
+            if sem < UMBRAL_TITULO and not e.doi:
+                # Sin DOI, la fuente es el primer resultado de una búsqueda por
+                # título. Si ese resultado tiene otro título, es otra obra: la
+                # entrada no se encontró, no se contradijo. Pasa con conjuntos
+                # de datos, normas y documentos que OpenAlex no indexa.
+                sin_comprobar += 1
+                nivel = inf.info if sin_red else inf.aviso
+                nivel("R08", f"no se encontró `{clave}` en {datos.get('fuente')}: "
+                             f"el resultado más parecido es otra obra (parecido "
+                             f"{sem:.2f}, «{externo_titulo[:70]}»). No significa que "
+                             f"la cita esté mal; compruébala a mano",
+                      archivo=bib_ruta, linea=e.linea, clave=clave)
+                continue
             if sem < UMBRAL_TITULO:
                 inf.error("R09", f"`{clave}`: el título del .bib no coincide con el de "
                                  f"{datos.get('fuente')} (parecido {sem:.2f}). "
