@@ -89,6 +89,45 @@ def test_el_numero_de_archivo_sale_del_orden_de_la_etapa(proyecto):
     assert ruta_json.name.startswith("02_")      # afinar-idea es la etapa 2
 
 
+def test_una_segunda_decision_de_la_etapa_no_pisa_la_primera(proyecto):
+    """`/redactar` registra una decisión por capítulo: la del capítulo V se perdía
+    al registrar la del IV, porque las dos iban a `06_redactar.json`."""
+    d = proyecto / "decisiones"
+    primera, primera_md = registrar(dict(DECISION, etapa="redactar",
+                                         eleccion="Capítulo V aprobado"), d)
+    antes = primera.read_text(encoding="utf8")
+    segunda, segunda_md = registrar(dict(DECISION, etapa="redactar",
+                                         eleccion="Capítulo IV aprobado"), d)
+    tercera, _ = registrar(dict(DECISION, etapa="redactar",
+                                eleccion="Capítulo VI aprobado"), d)
+    assert primera.read_text(encoding="utf8") == antes
+    assert primera_md.exists()
+    assert (segunda.name, segunda_md.name) == ("06_redactar-2.json", "06_redactar-2.md")
+    assert tercera.name == "06_redactar-3.json"
+    assert json.loads(segunda.read_text(encoding="utf8"))["eleccion"] == "Capítulo IV aprobado"
+
+
+def test_reemplazar_sobrescribe_solo_si_se_pide(proyecto):
+    d = proyecto / "decisiones"
+    registrar(dict(DECISION), d)
+    ruta, _ = registrar(dict(DECISION, eleccion="A"), d, reemplazar=True)
+    assert ruta.name == "02_afinar-idea.json"
+    assert json.loads(ruta.read_text(encoding="utf8"))["eleccion"] == "A"
+    assert len(list(d.glob("*.json"))) == 1
+
+
+def test_varias_decisiones_de_redactar_no_avisan_pero_de_otra_etapa_si(proyecto):
+    d = proyecto / "decisiones"
+    registrar(dict(DECISION, etapa="redactar"), d)
+    registrar(dict(DECISION, etapa="redactar"), d)
+    registrar(dict(DECISION), d)
+    registrar(dict(DECISION), d)
+    inf = V.verificar(proyecto)
+    d08 = [h for h in inf.avisos if h.codigo == "D08"]
+    assert len(d08) == 1 and "afinar-idea" in d08[0].mensaje
+    assert not inf.hay_errores
+
+
 # --- verificación ----------------------------------------------------------
 
 def test_un_proyecto_sin_decisiones_ni_trabajo_no_da_errores(proyecto):

@@ -172,6 +172,19 @@ def test_titulo_que_no_coincide_con_la_fuente_es_error(proyecto, monkeypatch):
     assert any(h.codigo == "R09" for h in inf.errores)
 
 
+def test_sin_doi_una_busqueda_que_halla_otra_obra_es_aviso_no_error(proyecto, monkeypatch):
+    """Sin DOI se busca por título: si el primer resultado es otra obra, la entrada
+    no se encontró (pasa con datos y normas), pero nada la contradice."""
+    bib = BIB_MINIMO.replace("  doi = {10.1234/rev.2020.12}\n", "")
+    _preparar(proyecto, "# Resultados\n\nAlgo [@perez2020crecimiento].\n", bib)
+    monkeypatch.setattr(V, "Cliente", lambda **kw: ClienteFalso(
+        {"titulo": "Un título completamente distinto sobre pesca artesanal",
+         "anio": "2015", "fuente": "openalex"}))
+    inf = V.verificar(proyecto, sin_red=False)
+    assert not any(h.codigo in ("R09", "R10") for h in inf.hallazgos)
+    assert any(h.codigo == "R08" and h.nivel == "aviso" for h in inf.hallazgos)
+
+
 def test_anio_distinto_es_aviso(proyecto, monkeypatch):
     _preparar(proyecto, "# Resultados\n\nAlgo [@perez2020crecimiento].\n")
     monkeypatch.setattr(V, "Cliente", lambda **kw: ClienteFalso(

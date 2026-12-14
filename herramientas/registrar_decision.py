@@ -185,9 +185,32 @@ def _markdown(datos: dict[str, Any]) -> str:
     return "\n".join(lineas)
 
 
-def registrar(datos: dict[str, Any], dir_decisiones: pathlib.Path = DIR_DECISIONES
-              ) -> tuple[pathlib.Path, pathlib.Path]:
-    """Valida, sella y escribe la decisión. Devuelve (ruta_json, ruta_md)."""
+def _rutas_libres(dir_decisiones: pathlib.Path, base: str, reemplazar: bool
+                  ) -> tuple[pathlib.Path, pathlib.Path]:
+    """Primer par de nombres que no pisa una decisión ya registrada.
+
+    Una etapa puede cerrar con más de una decisión: `/redactar` registra una
+    por capítulo. Antes, la segunda sobrescribía a la primera y la decisión
+    anterior desaparecía del disco. Ahora la nueva va en el siguiente nombre
+    libre (`06_redactar-2.json`, `-3`…), salvo que se pida reemplazar a
+    propósito, para corregir un registro dañado.
+    """
+    ruta_json = dir_decisiones / f"{base}.json"
+    ruta_md = dir_decisiones / f"{base}.md"
+    n = 2
+    while not reemplazar and (ruta_json.exists() or ruta_md.exists()):
+        ruta_json = dir_decisiones / f"{base}-{n}.json"
+        ruta_md = dir_decisiones / f"{base}-{n}.md"
+        n += 1
+    return ruta_json, ruta_md
+
+
+def registrar(datos: dict[str, Any], dir_decisiones: pathlib.Path = DIR_DECISIONES,
+              reemplazar: bool = False) -> tuple[pathlib.Path, pathlib.Path]:
+    """Valida, sella y escribe la decisión. Devuelve (ruta_json, ruta_md).
+
+    Nunca sobrescribe una decisión registrada, salvo con `reemplazar=True`.
+    """
     validar(datos)
 
     dir_decisiones.mkdir(parents=True, exist_ok=True)
@@ -212,8 +235,7 @@ def registrar(datos: dict[str, Any], dir_decisiones: pathlib.Path = DIR_DECISION
     registro["hash"] = calcular_hash(registro)
 
     base = f"{numero:02d}_{_slug(etapa)}"
-    ruta_json = dir_decisiones / f"{base}.json"
-    ruta_md = dir_decisiones / f"{base}.md"
+    ruta_json, ruta_md = _rutas_libres(dir_decisiones, base, reemplazar)
     ruta_json.write_text(json.dumps(registro, ensure_ascii=False, indent=1),
                          encoding="utf8")
     ruta_md.write_text(_markdown(registro), encoding="utf8")
@@ -226,6 +248,9 @@ def main(argv: list[str] | None = None) -> int:
     origen.add_argument("--json", type=pathlib.Path, help="archivo JSON con la decisión")
     origen.add_argument("--stdin", action="store_true", help="lee el JSON de la entrada estándar")
     ap.add_argument("--dir", type=pathlib.Path, default=DIR_DECISIONES)
+    ap.add_argument("--reemplazar", action="store_true",
+                    help="sobrescribe la decisión de la etapa en vez de agregar "
+                         "otra; solo para corregir un registro dañado")
     args = ap.parse_args(argv)
 
     try:
@@ -246,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        ruta_json, ruta_md = registrar(datos, args.dir)
+        ruta_json, ruta_md = registrar(datos, args.dir, reemplazar=args.reemplazar)
     except DecisionInvalida as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
