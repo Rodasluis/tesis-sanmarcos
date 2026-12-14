@@ -160,7 +160,9 @@ Decisión: **el capítulo queda aprobado, o con qué cambios**.
   del capítulo; qué pasa si el supuesto principal no se cumple; qué **no** dice
   este capítulo.
 
-Registra con etapa `redactar`, indicando el capítulo en la elección.
+Registra con etapa `redactar`, indicando el capítulo en la elección. Cada
+capítulo queda en su propio archivo (`06_redactar.json`, `06_redactar-2.json`…):
+`registrar_decision.py` no sobrescribe una decisión ya registrada.
 
 ## Qué NO hacer aquí
 

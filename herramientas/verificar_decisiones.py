@@ -29,6 +29,9 @@ from herramientas.registrar_decision import ETAPAS, calcular_hash
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DIR_DECISIONES = RAIZ / "decisiones"
 
+#: Etapas que cierran más de una decisión: `/redactar` registra una por capítulo.
+ETAPAS_DE_VARIAS_DECISIONES = frozenset({"redactar"})
+
 #: Señales en disco de que una etapa ya se trabajó.
 EVIDENCIA_DE_ETAPA: dict[str, tuple[str, ...]] = {
     "explorar-datos": ("datos/procesados/*", "datos/diccionarios/*"),
@@ -102,7 +105,8 @@ def verificar(raiz: pathlib.Path = RAIZ, exigir_hasta: str | None = None,
             inf.aviso("D07", f"falta el `.md` legible de la decisión de `{etapa}`",
                       archivo=ruta)
 
-        if etapa in registradas:
+        # `/redactar` cierra una decisión por capítulo: ahí varias son lo normal.
+        if etapa in registradas and etapa not in ETAPAS_DE_VARIAS_DECISIONES:
             inf.aviso("D08", f"hay más de una decisión para la etapa `{etapa}`",
                       archivo=ruta)
         registradas[etapa] = datos
