@@ -904,12 +904,19 @@ def _cabecera(raiz: pathlib.Path, meta: dict[str, str] | None = None) -> str:
 
     - `lang`, para que las leyendas salgan en español («Figura 1», «Tabla 2»).
     - `csl`, para que la bibliografía siga el estilo que exige la facultad.
+    - El filtro de citas de APA con su `citeproc: false`, para que las citas
+      narrativas lleven «y» también en los documentos entregados.
     """
     lineas = ["---", "lang: es"]
     if _bib(raiz):
         lineas.append(f'bibliography: "{_bib(raiz)}"')
     if _csl(raiz):
         lineas.append(f'csl: "{_csl(raiz)}"')
+    filtros = _filtros_de_citas(raiz)
+    if filtros:
+        lineas += ["citeproc: false", "filters:"]
+        for ruta in filtros:
+            lineas += [f'  - path: "{ruta}"', "    at: post-finalize"]
     for clave, valor in (meta or {}).items():
         lineas.append(f"{clave}: {valor}")
     lineas.append("---")
@@ -1079,6 +1086,31 @@ def _csl(raiz: pathlib.Path) -> str:
         return ""
     csl = str(datos.get("csl") or "").strip()
     return csl if csl and (raiz / csl).exists() else ""
+
+
+def _filtros_de_citas(raiz: pathlib.Path) -> list[str]:
+    """Los filtros que resuelven las citas, leídos del `_quarto.yml` generado.
+
+    Solo cuentan si el `_quarto.yml` también declara `citeproc: false`: esos
+    filtros llaman a citeproc ellos mismos, y sin esa clave las citas se
+    resolverían dos veces. Igual que el CSL, se leen del archivo que genera
+    `activar_perfil` y se comprueba que existan.
+    """
+    conf = raiz / "_quarto.yml"
+    if not conf.exists():
+        return []
+    try:
+        datos = yaml.safe_load(conf.read_text(encoding="utf8")) or {}
+    except yaml.YAMLError:
+        return []
+    if datos.get("citeproc") is not False:
+        return []
+    rutas = []
+    for filtro in datos.get("filters") or []:
+        ruta = filtro.get("path") if isinstance(filtro, dict) else filtro
+        if isinstance(ruta, str) and (raiz / ruta).exists():
+            rutas.append(ruta)
+    return rutas
 
 
 def _limpiar_residuos(combinado: pathlib.Path) -> None:

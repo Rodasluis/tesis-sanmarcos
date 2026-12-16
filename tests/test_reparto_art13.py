@@ -249,3 +249,29 @@ def test_sin_quarto_yml_la_cabecera_sigue_saliendo(tmp_path):
     cabecera = entregar._cabecera(tmp_path)
     assert cabecera.startswith("---")
     assert "lang: es" in cabecera
+
+
+def test_la_cabecera_del_combinado_lleva_el_filtro_de_citas_del_perfil(tmp_path):
+    """Las citas narrativas llevan «y» también en el documento entregado."""
+    (tmp_path / "plantillas" / "filtros").mkdir(parents=True)
+    (tmp_path / "plantillas" / "filtros" / "apa_narrativa.lua").write_text(
+        "-- filtro", encoding="utf8")
+    (tmp_path / "_quarto.yml").write_text(
+        "citeproc: false\nfilters:\n  - path: plantillas/filtros/apa_narrativa.lua\n"
+        "    at: post-finalize\n", encoding="utf8")
+    cabecera = entregar._cabecera(tmp_path)
+    assert "citeproc: false" in cabecera
+    assert 'path: "plantillas/filtros/apa_narrativa.lua"' in cabecera
+    assert "at: post-finalize" in cabecera
+
+
+def test_un_filtro_de_citas_sin_citeproc_false_no_se_copia(tmp_path):
+    """El filtro llama a citeproc: sin `citeproc: false` las citas se resolverían dos veces."""
+    (tmp_path / "plantillas" / "filtros").mkdir(parents=True)
+    (tmp_path / "plantillas" / "filtros" / "apa_narrativa.lua").write_text(
+        "-- filtro", encoding="utf8")
+    (tmp_path / "_quarto.yml").write_text(
+        "filters:\n  - path: plantillas/filtros/apa_narrativa.lua\n", encoding="utf8")
+    cabecera = entregar._cabecera(tmp_path)
+    assert "apa_narrativa.lua" not in cabecera
+    assert "citeproc" not in cabecera

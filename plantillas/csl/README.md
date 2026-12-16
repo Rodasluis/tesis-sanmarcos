@@ -37,6 +37,27 @@ el reglamento de la Facultad de Medicina (RD N.° 002373-2023-D-FM, anexos C a F
 archivo `vancouver.csl` por claridad para el tesista, y se deja constancia
 aquí de que su identificador difiere.
 
+**3. «y» en la cita narrativa, «&» en la parentética.** APA 7 pide la
+conjunción en la cita narrativa («Porter y Zona (1993) encuentran…») y el signo
+«&» dentro del paréntesis y en la lista de referencias («(Porter & Zona,
+1993)»). `apa.csl` pone «&» en todas partes, porque pandoc no aplica el elemento
+`<intext>` de CSL, que es el que distingue los dos casos.
+
+Lo corrige `plantillas/filtros/apa_narrativa.lua`: resuelve las citas él mismo
+con `pandoc.utils.citeproc` y cambia «&» por «y» solo en las citas narrativas.
+`activar_perfil.py` lo declara cuando el CSL es `apa.csl`, junto con
+`citeproc: false`, y `entregar.py` copia las dos claves al documento combinado:
+
+```yaml
+citeproc: false
+filters:
+  - path: plantillas/filtros/apa_narrativa.lua
+    at: post-finalize
+```
+
+Las dos claves van juntas. Sin `citeproc: false`, pandoc volvería a resolver las
+citas después del filtro y desharía el cambio.
+
 ## Cómo actualizarlos
 
 Los estilos CSL cambian. Para rehacer la descarga:

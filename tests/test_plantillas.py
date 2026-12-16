@@ -140,3 +140,27 @@ def test_formato_md_no_se_desfasa_del_perfil():
     assert not desfasados, (
         "regenera con `uv run python -m herramientas.plantilla_docx --todos`: "
         + "; ".join(desfasados))
+
+
+def test_apa_lleva_el_filtro_de_citas_narrativas_con_citeproc_desactivado():
+    """APA pide «y» en la cita narrativa y «&» en la parentética.
+
+    El CSL no distingue los dos casos, así que lo corrige un filtro que resuelve
+    él mismo las citas. Si apareciera sin `citeproc: false`, pandoc las volvería
+    a resolver después y desharía el cambio.
+    """
+    perfil = P.cargar("economia-fce")
+    texto, _ = A.construir_quarto_yml(perfil)
+    assert "plantillas/csl/apa.csl" in texto
+    assert f"path: {A.FILTRO_APA_NARRATIVA}" in texto
+    assert "at: post-finalize" in texto
+    assert "citeproc: false" in texto
+    assert (RAIZ / A.FILTRO_APA_NARRATIVA).exists()
+
+
+def test_vancouver_no_lleva_el_filtro_de_citas_narrativas():
+    """Un estilo numérico no tiene «&» que corregir: citeproc sigue normal."""
+    perfil = P.cargar("medicina-fm")
+    texto, _ = A.construir_quarto_yml(perfil)
+    assert "apa_narrativa.lua" not in texto
+    assert "citeproc: false" not in texto

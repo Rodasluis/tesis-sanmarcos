@@ -260,6 +260,15 @@ def test_el_quarto_yml_generado_ejecuta_desde_la_raiz(tmp_path):
     assert "render:" in texto and "capitulos/*.qmd" in texto
 
 
+def test_el_ejemplo_apa_monta_el_filtro_de_citas_narrativas(tmp_path):
+    """El ejemplo de Economía usa APA: su _quarto.yml lleva el filtro del «y»."""
+    destino = preparar_ejemplo.preparar("economia-cuantitativo", tmp_path)
+    texto = (destino / "_quarto.yml").read_text(encoding="utf8")
+    assert "plantillas/filtros/apa_narrativa.lua" in texto
+    assert "citeproc: false" in texto
+    assert (destino / "plantillas" / "filtros" / "apa_narrativa.lua").exists()
+
+
 def test_montar_un_ejemplo_que_no_existe_falla_claro(tmp_path):
     with pytest.raises(FileNotFoundError, match="no hay un ejemplo"):
         preparar_ejemplo.preparar("no-existe", tmp_path)
