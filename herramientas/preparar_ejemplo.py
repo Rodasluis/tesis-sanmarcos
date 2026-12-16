@@ -140,8 +140,10 @@ def preparar(nombre: str, destino_base: pathlib.Path = DESTINO_POR_DEFECTO,
     if esquema.exists():
         shutil.copy2(esquema, destino / "perfiles" / "_esquema.yaml")
 
-    # 3. La plantilla del perfil y los CSL.
-    for sub in (pid, "csl", "marca"):
+    # 3. La plantilla del perfil, los CSL y los filtros de citas. Sin
+    #    `filtros/`, `activar_perfil` no encuentra el de APA y el ejemplo sale
+    #    con «&» en las citas narrativas.
+    for sub in (pid, "csl", "marca", "filtros"):
         fuente = RAIZ / "plantillas" / sub
         if fuente.is_dir():
             shutil.copytree(fuente, destino / "plantillas" / sub, dirs_exist_ok=True)

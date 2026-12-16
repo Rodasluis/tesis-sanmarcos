@@ -24,6 +24,23 @@ CSL_POR_ESTILO = {
     "vancouver": "plantillas/csl/vancouver.csl",
 }
 
+#: Filtro que pone «y» en las citas narrativas de APA (ver el propio .lua).
+FILTRO_APA_NARRATIVA = "plantillas/filtros/apa_narrativa.lua"
+
+
+def _filtro_de_citas(csl: str | None, raiz: pathlib.Path = RAIZ) -> str | None:
+    """El filtro de citas que corresponde al CSL, si existe.
+
+    APA 7 pide «y» en las citas narrativas y «&» en las parentéticas y en la
+    lista de referencias. `apa.csl` no puede distinguirlas, porque pandoc no
+    aplica el elemento `<intext>` de CSL, así que lo corrige un filtro. Los
+    estilos numéricos (Vancouver) no lo necesitan.
+    """
+    es_apa = bool(csl) and pathlib.PurePosixPath(csl).name == "apa.csl"
+    if es_apa and (raiz / FILTRO_APA_NARRATIVA).exists():
+        return FILTRO_APA_NARRATIVA
+    return None
+
 
 def _csl_de(perfil: Perfil, raiz: pathlib.Path = RAIZ) -> tuple[str | None, str | None]:
     """Devuelve (ruta_csl, aviso).
@@ -108,6 +125,17 @@ def construir_quarto_yml(perfil: Perfil, raiz: pathlib.Path = RAIZ) -> tuple[str
     ]
     if csl:
         lineas.append(f"csl: {csl}")
+    filtro = _filtro_de_citas(csl, raiz)
+    if filtro:
+        lineas += [
+            "# APA pide «y» en las citas narrativas y «&» en las demás, y el CSL",
+            "# no distingue los dos casos. El filtro resuelve él mismo las citas",
+            "# (por eso `citeproc: false`) y cambia solo las narrativas.",
+            "citeproc: false",
+            "filters:",
+            f"  - path: {filtro}",
+            "    at: post-finalize",
+        ]
     lineas += [
         "",
         "format:",
