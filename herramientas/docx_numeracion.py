@@ -166,14 +166,19 @@ def aplicar(ruta: pathlib.Path, inicio_cuerpo: str | None = None,
     _fijar_pgnumtype(sect_prelim, "lowerRoman", 1)
     p_pr.append(sect_prelim)
 
-    # Sección 2 (cuerpo): arábigos reiniciados en 1.
-    _fijar_pgnumtype(sect_final, "decimal", 1)
-
+    # Cuerpo: arábigos reiniciados en 1 en su primera sección. Si el cuerpo trae
+    # más secciones (una página horizontal las crea), las siguientes continúan la
+    # numeración: reiniciar en la última haría que el documento vuelva a 1.
     secciones = doc.sections
     if len(secciones) < 2:
         raise RuntimeError(
             "no se creó la segunda sección; el documento quedó sin dividir."
         )
+    for i, seccion in enumerate(secciones):
+        if i == 1:
+            _fijar_pgnumtype(seccion._sectPr, "decimal", 1)
+        elif i > 1:
+            _fijar_pgnumtype(seccion._sectPr, "decimal", None)
 
     alineacion = "derecha" if posicion.endswith("derecha") else "centro"
     for seccion in secciones:
@@ -185,6 +190,81 @@ def aplicar(ruta: pathlib.Path, inicio_cuerpo: str | None = None,
     secciones[1].footer.is_linked_to_previous = False
     secciones[1].header.is_linked_to_previous = False
 
+    destino = destino or ruta
+    doc.save(str(destino))
+    return destino
+
+
+#: Elementos de w:sectPr que, según el esquema OOXML, van después de w:pgSz y w:pgMar.
+_DESPUES_DE_PGMAR = ("w:paperSrc", "w:pgBorders", "w:lnNumType", "w:pgNumType", "w:cols",
+                     "w:formProt", "w:vAlign", "w:noEndnote", "w:titlePg",
+                     "w:textDirection", "w:bidi", "w:rtlGutter", "w:docGrid",
+                     "w:printerSettings", "w:sectPrChange")
+
+
+def _insertar_en_orden(sect_pr, elemento) -> None:
+    for nombre in _DESPUES_DE_PGMAR:
+        siguiente = sect_pr.find(qn(nombre))
+        if siguiente is not None:
+            siguiente.addprevious(elemento)
+            return
+    sect_pr.append(elemento)
+
+
+def completar_secciones(ruta: pathlib.Path) -> int:
+    """Copia tamaño de página y márgenes del documento a las secciones que no los tienen.
+
+    Una página horizontal (`::: landscape` de Quarto) parte el documento en
+    secciones, pero Quarto solo escribe el tamaño y los márgenes en la última,
+    que viene de la plantilla del perfil. Las demás quedan sin ellos, y Word o
+    LibreOffice les aplican sus valores por defecto. Devuelve cuántos elementos
+    se agregaron.
+    """
+    doc = Document(str(ruta))
+    final = doc.element.body.find(qn("w:sectPr"))
+    if final is None:
+        return 0
+    agregados = 0
+    for seccion in doc.sections[:-1]:
+        sect = seccion._sectPr
+        pgmar = final.find(qn("w:pgMar"))
+        if sect.find(qn("w:pgSz")) is None and final.find(qn("w:pgSz")) is not None:
+            if sect.find(qn("w:pgMar")) is not None:
+                sect.find(qn("w:pgMar")).addprevious(copy.deepcopy(final.find(qn("w:pgSz"))))
+            else:
+                _insertar_en_orden(sect, copy.deepcopy(final.find(qn("w:pgSz"))))
+            agregados += 1
+        if sect.find(qn("w:pgMar")) is None and pgmar is not None:
+            _insertar_en_orden(sect, copy.deepcopy(pgmar))
+            agregados += 1
+    doc.save(str(ruta))
+    return agregados
+
+
+def numerar_continuo(ruta: pathlib.Path, posicion: str = "inferior_derecha",
+                     destino: pathlib.Path | None = None, formato: str = "decimal",
+                     ocultar_primera: bool = True) -> pathlib.Path:
+    """Numera todo el documento con un solo formato, sin reiniciar.
+
+    Por defecto, arábigos sin número en la primera página: es lo que necesita el
+    proyecto de tesis, cuya primera página es de datos generales y que no tiene
+    preliminares en romanos. La primera página cuenta como 1, pero no lo muestra.
+
+    `formato="lowerRoman"` sirve para el archivo de «Protocolo y Complemento» de la
+    tesis, que no tiene cuerpo: va entero en romanos, con la carátula sin número.
+    `ocultar_primera=False` muestra el número también en la primera página. Si
+    hay varias secciones (por ejemplo, una página horizontal), la numeración
+    sigue de una a otra sin reiniciarse.
+    """
+    doc = Document(str(ruta))
+    alineacion = "derecha" if posicion.endswith("derecha") else "centro"
+    for i, seccion in enumerate(doc.sections):
+        seccion.different_first_page_header_footer = (i == 0 and ocultar_primera)
+        if posicion.startswith("superior"):
+            _encabezado_con_numero(seccion, alineacion)
+        else:
+            _pie_con_numero(seccion, alineacion)
+        _fijar_pgnumtype(seccion._sectPr, formato, None)
     destino = destino or ruta
     doc.save(str(destino))
     return destino
