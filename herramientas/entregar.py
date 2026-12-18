@@ -311,6 +311,17 @@ def declaracion_uso_de_ia(raiz: pathlib.Path, autores: list[Autor], datos: dict)
             f"- Acciones registradas: **{len(acciones)}**",
             f"- Archivos del repositorio que la herramienta escribió o editó: "
             f"**{len(archivos)}**",
+        ]
+        reconstruidas = sum(1 for a in acciones if a.get("reconstruido"))
+        if reconstruidas:
+            lineas += [
+                f"- Acciones reconstruidas después desde el historial de las sesiones "
+                f"de trabajo: **{reconstruidas}**. En esas sesiones el registro "
+                "automático no estaba activo, así que se reconstruyeron con el mismo "
+                "criterio: escrituras, ediciones y comandos sobre la carpeta de la "
+                "tesis, con la etapa que estaba marcada en cada momento.",
+            ]
+        lineas += [
             "",
             "| Etapa | Acciones |", "|---|---|",
         ]
@@ -1321,6 +1332,24 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
                              f"rutas en los capítulos")
         revisar_docx(destino, inf)
 
+        # El archivo de Desarrollo también se numera (Anexo 2A): preliminares en
+        # romanos y cuerpo en arábigos desde la introducción. Sin preliminares,
+        # todo en arábigos.
+        if etiqueta == "desarrollo":
+            try:
+                docx_numeracion.completar_secciones(destino)
+                docx_numeracion.aplicar(destino, posicion=posicion)
+                inf.info("T31", "numeración aplicada: preliminares en romanos y cuerpo "
+                                "en arábigos", archivo=destino)
+            except docx_numeracion.SinInicioDeCuerpo:
+                docx_numeracion.numerar_continuo(destino, posicion=posicion,
+                                                 ocultar_primera=False)
+                inf.info("T31", "el archivo de Desarrollo no tiene preliminares antes "
+                                "de la introducción: va entero en arábigos",
+                         archivo=destino)
+            except Exception as e:  # noqa: BLE001
+                inf.aviso("T17", f"no se pudo aplicar la numeración: {e}", archivo=destino)
+
         # La carátula va en el archivo de «Protocolo y Complemento»: el art. 13
         # A.2 a) describe el primer archivo como el documento «sin carátula», y
         # A.2 b) pone la carátula en el segundo. Se inserta sobre el .docx YA
@@ -1345,6 +1374,8 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
             try:
                 docx_numeracion.aplicar(destino, posicion=posicion)
             except docx_numeracion.SinInicioDeCuerpo:
+                docx_numeracion.numerar_continuo(destino, posicion=posicion,
+                                                 formato="lowerRoman")
                 inf.info("T16", "el archivo de Protocolo y Complemento no lleva cuerpo, "
                                 "así que va entero en numeración romana", archivo=destino)
             except Exception as e:  # noqa: BLE001

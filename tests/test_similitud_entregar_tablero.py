@@ -195,6 +195,24 @@ def test_la_declaracion_de_ia_resume_el_registro(proyecto):
     texto = (proyecto / "entregables" / "DOCUMENTO" /
              "declaracion_uso_de_ia.md").read_text(encoding="utf8")
     assert "**2**" in texto and "redactar" in texto
+    assert "reconstruidas" not in texto
+
+
+def test_la_declaracion_de_ia_dice_cuantas_acciones_se_reconstruyeron(proyecto):
+    escribir_perfil(proyecto)
+    _datos(proyecto)
+    registro = proyecto / "registro" / "registro_ia.jsonl"
+    registro.parent.mkdir(parents=True, exist_ok=True)
+    registro.write_text(
+        json.dumps({"etapa": "redactar", "reconstruido": True}) + "\n" +
+        json.dumps({"etapa": "redactar", "reconstruido": True}) + "\n" +
+        json.dumps({"etapa": "jurado"}) + "\n",
+        encoding="utf8")
+    E.preparar(proyecto, solo_comprobar=True)
+    texto = (proyecto / "entregables" / "DOCUMENTO" /
+             "declaracion_uso_de_ia.md").read_text(encoding="utf8")
+    assert "**3**" in texto
+    assert "reconstruidas" in texto and "**2**" in texto
 
 
 # --- tablero ---------------------------------------------------------------

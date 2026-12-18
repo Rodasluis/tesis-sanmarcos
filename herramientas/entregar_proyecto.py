@@ -32,7 +32,7 @@ import argparse
 import pathlib
 import sys
 
-from herramientas import caratula, pdf
+from herramientas import caratula, docx_numeracion, pdf
 from herramientas.entregar import (
     _render,
     cargar_datos,
@@ -314,6 +314,17 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
         inf.info("Y09", "primera página del proyecto insertada (datos generales, sin escudo)")
     except Exception as e:  # noqa: BLE001
         inf.aviso("Y10", f"no se pudo insertar la carátula: {e}. El contenido del "
+                         f"proyecto está bien")
+
+    try:
+        posicion = "inferior_derecha"
+        numeracion = (perfil.get("formato") or {}).get("numeracion") or {}
+        if "superior" in str(numeracion.get("posicion", "")).lower():
+            posicion = "superior_derecha"
+        docx_numeracion.completar_secciones(destino)
+        docx_numeracion.numerar_continuo(destino, posicion=posicion)
+    except Exception as e:  # noqa: BLE001
+        inf.aviso("Y15", f"no se pudo numerar las páginas: {e}. El contenido del "
                          f"proyecto está bien")
 
     inf.info("Y11", f"generado {destino.relative_to(raiz)}")
