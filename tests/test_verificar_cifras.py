@@ -166,3 +166,63 @@ def test_una_cifra_inventada_sigue_siendo_un_error(proyecto):
     inf = V.verificar(proyecto)
     assert inf.hay_errores
     assert any("7.219" in h.mensaje for h in inf.errores)
+
+
+def _sin_cifras_a_mano(inf):
+    return [h.como_linea() for h in inf.errores + inf.avisos if h.codigo in ("C02", "C03")]
+
+
+def test_la_numeracion_de_pruebas_y_apartados_no_es_una_cifra(proyecto):
+    """«prueba 10», «pruebas 7, 10 y 12» o «sección 12.5» ordenan el texto."""
+    escribir_perfil(proyecto)
+    _resultados(proyecto, "v\n7\n10\n12\n12.5\n3\n")
+    escribir_capitulo(proyecto, "05-resultados",
+                      "# Resultados\n\n"
+                      "La prueba de robustez 10 cambia la variable. Sin contar las "
+                      "pruebas 7, 10 y 12, el signo se mantiene (Anexo 1, sección 12.5), "
+                      "y los modelos 1 a 3 coinciden.\n")
+    inf = V.verificar(proyecto)
+    assert not _sin_cifras_a_mano(inf), _sin_cifras_a_mano(inf)
+
+
+def test_umbral_de_p_potencia_fecha_unidad_y_ruc_no_son_datos(proyecto):
+    """Son decisiones del método o convenciones, no salidas del análisis."""
+    escribir_perfil(proyecto)
+    _resultados(proyecto, "v\n0.05\n80\n28\n100\n10\n")
+    escribir_capitulo(proyecto, "05-resultados",
+                      "# Resultados\n\n"
+                      "La hipótesis se acepta si su valor *p* ajustado por Holm es "
+                      "menor que 0.05. El efecto mínimo detectable con 80 % de potencia "
+                      "es amplio. Desde el 28 de octubre de 2022 el valor se publica. "
+                      "Coeficientes en puntos porcentuales (coeficiente × 100). "
+                      "Oferta una persona natural con su RUC 10.\n")
+    inf = V.verificar(proyecto)
+    assert not _sin_cifras_a_mano(inf), _sin_cifras_a_mano(inf)
+
+
+def test_la_cifra_de_un_estudio_citado_no_se_busca_en_resultados(proyecto):
+    """Una cifra de otro trabajo no puede estar en `resultados/`: la respalda su cita."""
+    escribir_perfil(proyecto)
+    _resultados(proyecto)
+    escribir_capitulo(proyecto, "06-discusion",
+                      "# Discusión\n\n"
+                      "@pereira2021 encuentran un precio 17 % mayor en los contratos "
+                      "del cártel. La accionista tenía el 50 % de las acciones "
+                      "[@tce2024, p. 4].\n")
+    inf = V.verificar(proyecto)
+    assert not _sin_cifras_a_mano(inf), _sin_cifras_a_mano(inf)
+
+
+def test_los_filtros_de_convenciones_no_ocultan_una_cifra_propia(proyecto):
+    """Un 0.05, un 12 o un 17 % propios, sin la convención al lado, siguen marcándose."""
+    escribir_perfil(proyecto)
+    _resultados(proyecto, "v\n0.05\n12\n")
+    escribir_capitulo(proyecto, "05-resultados",
+                      "# Resultados\n\n"
+                      "El coeficiente con tres postores es 0.05. Con dos postores hay "
+                      "12 ítems. El precio es 17 % mayor. Desde el 28 de los ítems "
+                      "ninguno cambia.\n")
+    inf = V.verificar(proyecto)
+    marcadas = _sin_cifras_a_mano(inf)
+    for cifra in ("0.05", "12", "17", "28"):
+        assert any(f"cifra {cifra} " in m for m in marcadas), (cifra, marcadas)
