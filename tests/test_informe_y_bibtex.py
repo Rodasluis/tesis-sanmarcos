@@ -110,6 +110,16 @@ def test_detecta_campos_faltantes_segun_el_estilo():
     assert "author" in faltan and "journal" in faltan
 
 
+def test_apa7_omite_la_editorial_si_el_autor_es_una_institucion():
+    inst = bibtex.parsear("@techreport{a, author={{Instituto X}}, title={T}, year={2018}}")[0]
+    assert inst.campos_faltantes("apa7") == []
+    assert inst.campos_faltantes("vancouver") == ["institution"]
+    persona = bibtex.parsear("@techreport{b, author={Pérez, Ana}, title={T}, year={2018}}")[0]
+    assert persona.campos_faltantes("apa7") == ["institution"]
+    dos = bibtex.parsear("@book{c, author={{Banco A} and {Banco B}}, title={T}, year={2018}}")[0]
+    assert dos.campos_faltantes("apa7") == ["publisher"]
+
+
 def test_detecta_claves_repetidas():
     texto = ("@article{a, title={T}, year={2020}}\n"
              "@article{a, title={Otro}, year={2021}}")

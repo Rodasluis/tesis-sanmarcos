@@ -38,6 +38,9 @@ CAMPOS_MINIMOS: dict[str, dict[str, tuple[str, ...]]] = {
     },
 }
 
+#: Campos de editorial que APA 7 omite cuando el autor es la misma institución.
+EDITORIAL_OMITIBLE = {"institution", "publisher"}
+
 #: Tipos que, además, deberían traer paginación para poder citar con página.
 TIPOS_CON_PAGINAS = {"article", "incollection", "inproceedings"}
 
@@ -90,7 +93,16 @@ class Entrada:
         exigidos = reglas.get(self.tipo.lower())
         if exigidos is None:
             exigidos = ("author", "title", "year")
+        if estilo == "apa7" and self.autor_corporativo:
+            # APA 7: si el autor y la editorial coinciden, la editorial se omite.
+            exigidos = tuple(c for c in exigidos if c not in EDITORIAL_OMITIBLE)
         return [c for c in exigidos if not self.get(c).strip()]
+
+    @property
+    def autor_corporativo(self) -> bool:
+        """Un solo autor sin «Apellido, Nombre»: Better BibTeX exporta así a las instituciones."""
+        a = self.get("author").strip()
+        return bool(a) and "," not in a and not re.search(r"\s+and\s+", a)
 
 
 def _desenvolver(valor: str) -> str:

@@ -101,6 +101,7 @@ def resumen(raiz: pathlib.Path = RAIZ) -> dict:
     momentos = [a.get("momento") for a in acciones if a.get("momento")]
     return {
         "acciones": len(acciones),
+        "reconstruidas": sum(1 for a in acciones if a.get("reconstruido")),
         "por_etapa": por_etapa(acciones),
         "por_herramienta": por_herramienta(acciones),
         "archivos_tocados": len(archivos_tocados(acciones)),

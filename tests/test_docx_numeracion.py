@@ -132,3 +132,114 @@ def test_ignora_la_mencion_del_indice_y_usa_el_encabezado_real(tmp_path):
                      and p._p.find(qn("w:pPr")).find(qn("w:sectPr")) is not None))
     assert d.paragraphs[corte + 1].style.name.startswith("Heading")
     assert d.paragraphs[corte].text == "Resumen."
+
+
+def test_numeracion_continua_del_proyecto_oculta_el_numero_de_la_primera_pagina(tmp_path):
+    """El proyecto no tiene preliminares: una sola sección, arábigos y primera página sin número."""
+    doc = Document()
+    doc.add_paragraph("Universidad Nacional Mayor de San Marcos")
+    doc.add_heading("Introducción", 1)
+    doc.add_paragraph("Cuerpo del proyecto.")
+    ruta = tmp_path / "proyecto.docx"
+    doc.save(str(ruta))
+    N.numerar_continuo(ruta)
+    leido = Document(str(ruta))
+    assert len(leido.sections) == 1
+    seccion = leido.sections[0]
+    assert seccion.different_first_page_header_footer
+    assert "PAGE" in seccion.footer._element.xml
+    assert "PAGE" not in seccion.first_page_footer._element.xml
+    pg = seccion._sectPr.find(qn("w:pgNumType"))
+    assert pg is not None and pg.get(qn("w:fmt")) == "decimal"
+    assert pg.get(qn("w:start")) is None
+
+
+def test_una_pagina_horizontal_no_deja_secciones_sin_tamano_ni_margenes(tmp_path):
+    """Quarto parte el documento al poner una página horizontal.
+
+    Solo la última sección trae tamaño de página y márgenes.
+    """
+    from docx.enum.section import WD_ORIENT, WD_SECTION
+    from docx.shared import Cm
+
+    doc = Document()
+    doc.sections[0].page_width, doc.sections[0].page_height = Cm(21), Cm(29.7)
+    doc.sections[0].left_margin = Cm(3)
+    doc.add_paragraph("Carátula")
+    doc.add_paragraph("Cuerpo vertical")
+    horizontal = doc.add_section(WD_SECTION.NEW_PAGE)
+    horizontal.orientation = WD_ORIENT.LANDSCAPE
+    horizontal.page_width, horizontal.page_height = Cm(29.7), Cm(21)
+    doc.add_paragraph("Matriz")
+    doc.add_section(WD_SECTION.NEW_PAGE)
+    doc.add_paragraph("Anexo vertical")
+    final = doc.sections[-1]
+    final.page_width, final.page_height = Cm(21), Cm(29.7)
+    final.left_margin = Cm(3)
+    for seccion in doc.sections[:-1]:  # como las deja Quarto
+        for nombre in (("w:pgMar",) if seccion.orientation == WD_ORIENT.LANDSCAPE
+                       else ("w:pgSz", "w:pgMar")):
+            el = seccion._sectPr.find(qn(nombre))
+            if el is not None:
+                seccion._sectPr.remove(el)
+    ruta = tmp_path / "proyecto.docx"
+    doc.save(str(ruta))
+
+    assert N.completar_secciones(ruta) == 3
+    N.numerar_continuo(ruta)
+    leido = Document(str(ruta))
+    primera, horizontal, ultima = leido.sections
+    assert round(primera.page_width.cm, 1) == 21.0 and round(primera.left_margin.cm, 1) == 3.0
+    assert horizontal.orientation == WD_ORIENT.LANDSCAPE
+    assert round(horizontal.page_width.cm, 1) == 29.7 and horizontal.left_margin is not None
+    assert primera.different_first_page_header_footer
+    assert not horizontal.different_first_page_header_footer
+    assert not ultima.different_first_page_header_footer
+    for seccion in leido.sections:
+        assert "PAGE" in seccion.footer._element.xml
+        assert seccion._sectPr.find(qn("w:pgNumType")).get(qn("w:start")) is None
+
+
+def test_con_mas_de_dos_secciones_solo_el_inicio_del_cuerpo_reinicia(tmp_path):
+    """Una página horizontal en el cuerpo crea otra sección: no debe volver a 1."""
+    from docx.enum.section import WD_SECTION
+
+    doc = Document()
+    doc.add_heading("Resumen", 1)
+    doc.add_paragraph("Resumen en español.")
+    doc.add_heading("INTRODUCCIÓN", 1)
+    doc.add_paragraph("Cuerpo.")
+    doc.add_section(WD_SECTION.NEW_PAGE)
+    doc.add_paragraph("Tabla horizontal.")
+    ruta = tmp_path / "tesis.docx"
+    doc.save(str(ruta))
+    N.aplicar(ruta)
+    detalle = N.describir(ruta)["detalle"]
+    assert [d["formato"] for d in detalle] == ["lowerRoman", "decimal", "decimal"]
+    assert [d["inicio"] for d in detalle] == ["1", "1", None]
+
+
+def test_numeracion_continua_en_romanos_para_el_complemento(tmp_path):
+    """El archivo de Protocolo y Complemento no tiene cuerpo: va entero en romanos."""
+    doc = Document()
+    doc.add_paragraph("Carátula")
+    doc.add_heading("Bibliografía", 1)
+    ruta = tmp_path / "complemento.docx"
+    doc.save(str(ruta))
+    N.numerar_continuo(ruta, formato="lowerRoman")
+    seccion = Document(str(ruta)).sections[0]
+    assert seccion.different_first_page_header_footer
+    assert "PAGE" in seccion.footer._element.xml
+    pg = seccion._sectPr.find(qn("w:pgNumType"))
+    assert pg.get(qn("w:fmt")) == "lowerRoman"
+
+
+def test_numeracion_continua_puede_mostrar_el_numero_de_la_primera_pagina(tmp_path):
+    doc = Document()
+    doc.add_heading("INTRODUCCIÓN", 1)
+    ruta = tmp_path / "desarrollo.docx"
+    doc.save(str(ruta))
+    N.numerar_continuo(ruta, ocultar_primera=False)
+    seccion = Document(str(ruta)).sections[0]
+    assert not seccion.different_first_page_header_footer
+    assert "PAGE" in seccion.footer._element.xml
