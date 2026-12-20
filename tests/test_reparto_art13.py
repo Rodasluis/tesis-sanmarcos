@@ -275,3 +275,146 @@ def test_un_filtro_de_citas_sin_citeproc_false_no_se_copia(tmp_path):
     cabecera = entregar._cabecera(tmp_path)
     assert "apa_narrativa.lua" not in cabecera
     assert "citeproc" not in cabecera
+
+
+def test_la_cabecera_del_combinado_oculta_el_codigo(tmp_path):
+    """Sin `echo: false` en la cabecera, un bloque que no lo declara imprime su código."""
+    cabecera = entregar._cabecera(tmp_path)
+    assert "execute:\n  echo: false\n  warning: false" in cabecera
+
+
+def test_la_cabecera_copia_las_opciones_del_formato_docx(tmp_path):
+    (tmp_path / "_quarto.yml").write_text(
+        "format:\n  docx:\n    reference-doc: x.docx\n    fig-align: center\n"
+        "    tbl-cap-location: top\n    toc: false\n"
+        "execute:\n  echo: false\n  warning: false\n  freeze: auto\n", encoding="utf8")
+    cabecera = entregar._cabecera(tmp_path)
+    assert "fig-align: center" in cabecera
+    assert "tbl-cap-location: top" in cabecera
+    assert "toc: false" in cabecera
+    assert "reference-doc" not in cabecera
+    assert "freeze" not in cabecera
+
+
+RAIZ_REPO = pathlib.Path(__file__).resolve().parent.parent
+FILTRO_ANCHOS = RAIZ_REPO / entregar.FILTRO_ANCHOS
+
+
+def _plantilla_de_referencia(destino: pathlib.Path, letra_pt: float) -> pathlib.Path:
+    """Un .docx de referencia con A4, márgenes de 3 y 2 cm y celdas de `letra_pt`."""
+    import docx
+    from docx.enum.style import WD_STYLE_TYPE
+    from docx.shared import Cm, Pt
+
+    doc = docx.Document()
+    seccion = doc.sections[-1]
+    seccion.page_width, seccion.left_margin, seccion.right_margin = Cm(21), Cm(3), Cm(2)
+    doc.styles.add_style("Compact", WD_STYLE_TYPE.PARAGRAPH).font.size = Pt(letra_pt)
+    doc.save(str(destino))
+    return destino
+
+
+def test_la_cabecera_lleva_el_filtro_de_anchos_con_las_medidas_de_la_plantilla(tmp_path):
+    """Las medidas de la página y de la letra salen de la plantilla del perfil."""
+    (tmp_path / "plantillas" / "filtros").mkdir(parents=True)
+    (tmp_path / entregar.FILTRO_ANCHOS).write_text("-- filtro", encoding="utf8")
+    referencia = _plantilla_de_referencia(tmp_path / "referencia.docx", 10)
+
+    cabecera = entregar._cabecera(tmp_path, None, referencia)
+    assert f'path: "{entregar.FILTRO_ANCHOS}"\n    at: post-render' in cabecera
+    assert "citeproc" not in cabecera
+    assert "anchos-de-tabla:" in cabecera
+    # 21 - 3 - 2 = 16 cm; Word guarda la página en veinteavos de punto: 9071 / 20.
+    assert "  ancho-texto: 453.6" in cabecera
+    assert "  letra: 10.0" in cabecera
+    # Sin estilo `Verbatim Char`, el código se mide con la letra de las celdas.
+    assert "  letra-codigo: 10.0" in cabecera
+    assert "  relleno: 10.8" in cabecera
+
+
+def test_sin_el_filtro_de_anchos_la_cabecera_no_lo_declara(tmp_path):
+    cabecera = entregar._cabecera(tmp_path)
+    assert "anchos_de_tabla" not in cabecera
+    assert "anchos-de-tabla" not in cabecera
+
+
+def test_sin_plantilla_las_medidas_son_las_de_por_defecto():
+    assert entregar._medidas_de_tabla(None) == entregar.MEDIDAS_POR_DEFECTO
+
+
+@pytest.mark.skipif(entregar._quarto() is None, reason="no hay Quarto en este equipo")
+def test_el_filtro_de_anchos_no_deja_que_una_cifra_corta_se_parta(tmp_path):
+    """Junto a una columna de texto largo, «0.005» recibe el ancho que ocupa."""
+    import json
+    import subprocess
+
+    fuente = tmp_path / "tabla.md"
+    fuente.write_text(
+        "---\nanchos-de-tabla:\n  ancho-texto: 439.4\n  letra: 12\n  relleno: 10.8\n---\n\n"
+        "| Vínculo | p |\n"
+        "|---------------------------------------------------------------------|-|\n"
+        "| Socio o administrador de la empresa, en el registro confirmatorio  | 0.005 |\n",
+        encoding="utf8")
+    salida = subprocess.run(
+        [entregar._quarto(), "pandoc", str(fuente), "-t", "json",
+         "--lua-filter", str(FILTRO_ANCHOS)],
+        capture_output=True, text=True, encoding="utf8", check=True)
+    tabla = next(b for b in json.loads(salida.stdout)["blocks"] if b["t"] == "Table")
+    anchos = [spec[1]["c"] for spec in tabla["c"][2]]
+
+    disponible = 439.4 - 10.8
+    # «0.005» ocupa unos 27 pt en letra de 12 pt, más 10.8 de margen interior.
+    assert anchos[1] * disponible >= 27 + 10.8
+    assert sum(anchos) <= 1.0 + 1e-9
+
+
+@pytest.mark.skipif(entregar._quarto() is None, reason="no hay Quarto en este equipo")
+def test_el_filtro_de_anchos_mide_el_codigo_en_letra_monoespaciada(tmp_path):
+    """Un nombre de archivo en código ocupa más que el mismo texto en letra normal."""
+    import json
+    import subprocess
+
+    fuente = tmp_path / "tabla.md"
+    fuente.write_text(
+        "---\nanchos-de-tabla:\n  ancho-texto: 439.4\n  letra: 12\n  letra-codigo: 11\n"
+        "  relleno: 10.8\n---\n\n"
+        "| Programa | Función |\n"
+        "|-|---------------------------------------------------------------------|\n"
+        "| `analisis_08_complementos.py` | Cifras descriptivas que respaldan afirmaciones"
+        " del capítulo de resultados de la tesis |\n",
+        encoding="utf8")
+    salida = subprocess.run(
+        [entregar._quarto(), "pandoc", str(fuente), "-t", "json",
+         "--lua-filter", str(FILTRO_ANCHOS)],
+        capture_output=True, text=True, encoding="utf8", check=True)
+    tabla = next(b for b in json.loads(salida.stdout)["blocks"] if b["t"] == "Table")
+    anchos = [spec[1]["c"] for spec in tabla["c"][2]]
+
+    # 27 caracteres de Consolas de 11 pt, a 0.55 de su tamaño cada uno.
+    assert anchos[0] * (439.4 - 10.8) >= 27 * 0.55 * 11 + 10.8
+
+
+@pytest.mark.skipif(entregar._quarto() is None, reason="no hay Quarto en este equipo")
+def test_en_una_tabla_que_no_cabe_solo_se_recorta_la_columna_mas_ancha(tmp_path):
+    """La huella cabe y conserva su ancho; la ruta larga, que no cabe, se recorta."""
+    import json
+    import subprocess
+
+    ruta = "resultados/analisis/" + "subcarpeta_de_ejemplo_muy_larga/" * 3 + "archivo.csv"
+    fuente = tmp_path / "tabla.md"
+    fuente.write_text(
+        "---\nanchos-de-tabla:\n  ancho-texto: 439.4\n  letra: 12\n  letra-codigo: 11\n"
+        "  relleno: 10.8\n---\n\n"
+        "| Archivo | SHA-256 |\n|-|-|\n"
+        f"| `{ruta}` | `2c4b3959df576af8` |\n",
+        encoding="utf8")
+    salida = subprocess.run(
+        [entregar._quarto(), "pandoc", str(fuente), "-t", "json",
+         "--lua-filter", str(FILTRO_ANCHOS)],
+        capture_output=True, text=True, encoding="utf8", check=True)
+    tabla = next(b for b in json.loads(salida.stdout)["blocks"] if b["t"] == "Table")
+    anchos = [spec[1]["c"] for spec in tabla["c"][2]]
+
+    disponible = 439.4 - 10.8
+    assert anchos[1] * disponible >= 16 * 0.55 * 11 + 10.8
+    assert sum(anchos) == pytest.approx(1.0)

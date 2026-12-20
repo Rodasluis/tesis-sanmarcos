@@ -361,3 +361,20 @@ def test_un_capitulo_que_ya_lleva_el_numero_en_el_titulo_pasa():
         "CAPÍTULO I. El problema de investigación", "CAPITULO I", "I")
     assert not entregar_proyecto._lleva_numero("Hipótesis", "Hipótesis", "2")
     assert entregar_proyecto._lleva_numero("2. Hipótesis", "Hipótesis", "2")
+
+
+def test_ningun_titulo_de_nivel_1_queda_como_titulo_implicito():
+    """Quarto sube a «Title» el primer título de nivel 1 que sigue a un bloque de
+    código; el comentario vacío lo impide y no toca los `#` de Python."""
+    texto = ("# Bibliografía {.unnumbered}\n\n::: {#refs}\n:::\n\n"
+             "```{python}\n# comentario de Python\nx = 1\n```\n\n"
+             "# Anexos {.unnumbered}\n\n## Anexo 1\n")
+    nuevo = entregar._sin_titulo_implicito(texto)
+    lineas = nuevo.splitlines()
+    for titulo in ("# Bibliografía {.unnumbered}", "# Anexos {.unnumbered}"):
+        i = lineas.index(titulo)
+        assert lineas[i - 2:i] == ["<!-- -->", ""]
+    assert "# comentario de Python" in lineas
+    assert lineas[lineas.index("# comentario de Python") - 1] == "```{python}"
+    assert "## Anexo 1" in lineas
+    assert nuevo.replace("<!-- -->\n\n", "") == texto

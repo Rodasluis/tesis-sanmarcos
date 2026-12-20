@@ -896,7 +896,8 @@ def claves_citadas(entradas: list[pathlib.Path]) -> list[str]:
     return list(vistas)
 
 
-def _cabecera(raiz: pathlib.Path, meta: dict[str, str] | None = None) -> str:
+def _cabecera(raiz: pathlib.Path, meta: dict[str, str] | None = None,
+              referencia: pathlib.Path | None = None) -> str:
     """El encabezado YAML del .qmd combinado.
 
     El archivo combinado no hereda el `_quarto.yml` del proyecto, porque no
@@ -906,17 +907,37 @@ def _cabecera(raiz: pathlib.Path, meta: dict[str, str] | None = None) -> str:
     - `csl`, para que la bibliografía siga el estilo que exige la facultad.
     - El filtro de citas de APA con su `citeproc: false`, para que las citas
       narrativas lleven «y» también en los documentos entregados.
+    - `execute` (`echo: false`, `warning: false`), para que no se imprima el
+      código de un bloque que no lo declara él mismo, y las opciones del formato
+      .docx (figuras centradas, título de la tabla arriba).
+
+    Además lleva el filtro que recalcula los anchos de columna de las tablas,
+    con las medidas de la página y de la letra que fija la plantilla de
+    referencia (ver `_medidas_de_tabla`).
     """
     lineas = ["---", "lang: es"]
+    ejecucion, formato = _opciones_de_salida(raiz)
+    lineas.append("execute:")
+    lineas += [f"  {clave}: {_yaml_escalar(valor)}" for clave, valor in ejecucion.items()]
+    lineas += [f"{clave}: {_yaml_escalar(valor)}" for clave, valor in formato.items()]
     if _bib(raiz):
         lineas.append(f'bibliography: "{_bib(raiz)}"')
     if _csl(raiz):
         lineas.append(f'csl: "{_csl(raiz)}"')
-    filtros = _filtros_de_citas(raiz)
+    filtros = [(ruta, "post-finalize") for ruta in _filtros_de_citas(raiz)]
     if filtros:
-        lineas += ["citeproc: false", "filters:"]
-        for ruta in filtros:
-            lineas += [f'  - path: "{ruta}"', "    at: post-finalize"]
+        lineas.append("citeproc: false")
+    anchos = (raiz / FILTRO_ANCHOS).exists()
+    if anchos:
+        filtros.append((FILTRO_ANCHOS, "post-render"))
+    if filtros:
+        lineas.append("filters:")
+        for ruta, momento in filtros:
+            lineas += [f'  - path: "{ruta}"', f"    at: {momento}"]
+    if anchos:
+        lineas.append("anchos-de-tabla:")
+        lineas += [f"  {clave}: {valor}"
+                   for clave, valor in _medidas_de_tabla(referencia).items()]
     for clave, valor in (meta or {}).items():
         lineas.append(f"{clave}: {valor}")
     lineas.append("---")
@@ -944,9 +965,8 @@ def _render(entradas: list[pathlib.Path], destino: pathlib.Path,
     partes = [_reubicar_rutas(r.read_text(encoding="utf8", errors="replace"),
                               r.parent, raiz)
               for r in entradas]
-    texto = _cabecera(raiz, meta) + "\n\n" + "\n\n".join(partes)
-    if cola:
-        texto += "\n\n" + cola + "\n"
+    cuerpo = "\n\n".join(partes) + ("\n\n" + cola + "\n" if cola else "")
+    texto = _cabecera(raiz, meta, referencia) + "\n\n" + _sin_titulo_implicito(cuerpo)
     combinado.write_text(texto, encoding="utf8")
 
     salida = raiz / destino.name
@@ -976,6 +996,32 @@ def _render(entradas: list[pathlib.Path], destino: pathlib.Path,
     if perdidas:
         return True, "FIGURAS: " + "; ".join(perdidas[:6])
     return True, ""
+
+
+RE_CERCO = re.compile(r"^\s*(```|~~~)")
+
+
+def _sin_titulo_implicito(texto: str) -> str:
+    """Pone un comentario vacío antes de cada título de nivel 1.
+
+    Cuando el documento ejecuta código y no declara `title`, Quarto toma como
+    título del documento el primer título de nivel 1 con que empieza un bloque
+    de texto después de un bloque de código, y lo sube al principio con el
+    estilo «Title». En el archivo de Protocolo y Complemento eso ponía «Anexos»
+    por encima de la bibliografía, y en el de Desarrollo dejaba «Resumen» con
+    otro estilo que los demás capítulos. Con el comentario delante, ningún bloque
+    de texto empieza por un título. Pandoc no escribe el comentario en el .docx.
+    Los `#` dentro de un bloque de código son comentarios de Python y no se tocan.
+    """
+    salida: list[str] = []
+    en_codigo = False
+    for linea in texto.splitlines():
+        if RE_CERCO.match(linea):
+            en_codigo = not en_codigo
+        elif not en_codigo and linea.startswith("# "):
+            salida += ["<!-- -->", ""]
+        salida.append(linea)
+    return "\n".join(salida) + ("\n" if texto.endswith("\n") else "")
 
 
 #: Rutas de recurso en Markdown: `![pie](ruta)`, `[texto](ruta)` y los
@@ -1065,6 +1111,103 @@ def comprobar_rutas(destinos: list[pathlib.Path], inf: Informe) -> bool:
 def _bib(raiz: pathlib.Path) -> str:
     """`referencias.bib`, si existe. Sin él, las citas saldrían sin resolver."""
     return "referencias.bib" if (raiz / "referencias.bib").exists() else ""
+
+
+#: Opciones de `execute` y de `format.docx` del `_quarto.yml` que el .qmd
+#: combinado tiene que repetir. `freeze` y `reference-doc` no: el primero no
+#: aplica a un archivo que no está en la lista de `render:`, y el segundo se
+#: pasa por la línea de comandos.
+OPCIONES_EJECUCION = ("echo", "warning")
+OPCIONES_DOCX = ("number-sections", "toc", "fig-align", "tbl-cap-location")
+
+
+def _opciones_de_salida(raiz: pathlib.Path) -> tuple[dict, dict]:
+    """`execute` y las opciones de `format.docx` del `_quarto.yml` del proyecto.
+
+    Sin `_quarto.yml`, o si no las declara, el código no se muestra: una tesis
+    nunca imprime el código de sus bloques, y es lo que `activar_perfil` escribe.
+    """
+    datos: dict = {}
+    conf = raiz / "_quarto.yml"
+    if conf.exists():
+        try:
+            datos = yaml.safe_load(conf.read_text(encoding="utf8")) or {}
+        except yaml.YAMLError:
+            datos = {}
+    ejecucion = {"echo": False, "warning": False}
+    ejecucion.update({k: v for k, v in (datos.get("execute") or {}).items()
+                      if k in OPCIONES_EJECUCION})
+    docx_conf = ((datos.get("format") or {}).get("docx") or {})
+    formato = {k: v for k, v in docx_conf.items() if k in OPCIONES_DOCX} \
+        if isinstance(docx_conf, dict) else {}
+    return ejecucion, formato
+
+
+#: Filtro que recalcula los anchos de columna de las tablas. Sin él, pandoc los
+#: reparte según los guiones de la tabla de Markdown, y las cifras cortas que
+#: escribe `DataFrame.to_markdown()` («0.005») se parten en varias líneas.
+FILTRO_ANCHOS = "plantillas/filtros/anchos_de_tabla.lua"
+
+#: Medidas por defecto, en puntos: una A4 con márgenes de 3 y 2.5 cm, letra de
+#: 12 puntos (también para el código) y el margen interior de celda que Word pone
+#: si el estilo no dice otro.
+MEDIDAS_POR_DEFECTO = {"ancho-texto": 439.4, "letra": 12.0, "letra-codigo": 12.0,
+                       "relleno": 10.8}
+
+
+def _tamano_de_estilo(doc, nombre: str) -> float | None:
+    """El tamaño de letra de un estilo, o del primero del que hereda que lo fije."""
+    estilo = next((s for s in doc.styles if s.name == nombre), None)
+    while estilo is not None:
+        if estilo.font.size is not None:
+            return round(estilo.font.size.pt, 1)
+        estilo = estilo.base_style
+    return None
+
+
+def _medidas_de_tabla(referencia: pathlib.Path | None) -> dict[str, float]:
+    """Ancho del texto, letra de las celdas y su margen interior, en puntos.
+
+    Salen de la plantilla de referencia del perfil, que fija la página y los
+    estilos del .docx: el ancho, de la última sección; la letra, del estilo
+    `Compact` que pandoc pone en las celdas (o del que hereda); la del código
+    en línea, del estilo `Verbatim Char`; el margen, del estilo de tabla
+    `Table`. Lo que no se pueda leer queda con su valor por defecto.
+    """
+    medidas = dict(MEDIDAS_POR_DEFECTO)
+    if referencia is None or not referencia.exists():
+        return medidas
+    try:
+        doc = docx.Document(str(referencia))
+    except Exception:  # noqa: BLE001
+        return medidas
+    seccion = doc.sections[-1]
+    if seccion.page_width and seccion.left_margin is not None \
+            and seccion.right_margin is not None:
+        ancho = seccion.page_width - seccion.left_margin - seccion.right_margin
+        if ancho > 0:
+            medidas["ancho-texto"] = round(ancho / 12700, 1)
+    letra = _tamano_de_estilo(doc, "Compact")
+    if letra is None:
+        tam = doc.styles.element.xpath(
+            "w:docDefaults/w:rPrDefault/w:rPr/w:sz/@w:val")
+        if tam and tam[0].isdigit():
+            letra = int(tam[0]) / 2
+    if letra is not None:
+        medidas["letra"] = letra
+    medidas["letra-codigo"] = _tamano_de_estilo(doc, "Verbatim Char") or medidas["letra"]
+    margenes = [doc.styles.element.xpath(
+        f'w:style[@w:styleId="Table"]/w:tblPr/w:tblCellMar/w:{lado}/@w:w')
+        for lado in ("left", "right")]
+    if all(m and m[0].isdigit() for m in margenes):
+        medidas["relleno"] = round(sum(int(m[0]) for m in margenes) / 20, 1)
+    return medidas
+
+
+def _yaml_escalar(valor) -> str:
+    if isinstance(valor, bool):
+        return "true" if valor else "false"
+    return str(valor)
 
 
 def _csl(raiz: pathlib.Path) -> str:
