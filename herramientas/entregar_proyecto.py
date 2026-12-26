@@ -305,6 +305,12 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
         inf.error("Y08", f"no se pudo generar el .docx del proyecto: {motivo}")
         return inf
 
+    if motivo.startswith("TABLAS:"):
+        inf.aviso("Y19", motivo.removeprefix("TABLAS:").strip())
+    elif motivo.startswith("FIGURAS:"):
+        inf.error("Y20", "el proyecto se generó SIN estas figuras, porque no se "
+                         f"encontraron: {motivo.removeprefix('FIGURAS:').strip()}")
+
     revisar_docx(destino, inf)
 
     try:

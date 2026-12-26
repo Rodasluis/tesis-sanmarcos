@@ -164,3 +164,42 @@ def test_vancouver_no_lleva_el_filtro_de_citas_narrativas():
     texto, _ = A.construir_quarto_yml(perfil)
     assert "apa_narrativa.lua" not in texto
     assert "citeproc: false" not in texto
+
+
+def test_las_referencias_llevan_sangria_francesa():
+    """APA 7 (§9.43) pide sangría francesa; la base de pandoc no la trae."""
+    from herramientas.plantilla_docx import SANGRIA_REFERENCIAS_CM
+
+    doc = Document(str(PLANTILLAS / "economia-fce" / "referencia.docx"))
+    bib = next(st for st in doc.styles if st.name == "Bibliography")
+    pf = bib.paragraph_format
+    assert round(pf.left_indent.cm, 2) == SANGRIA_REFERENCIAS_CM
+    assert round(pf.first_line_indent.cm, 2) == -SANGRIA_REFERENCIAS_CM
+
+
+def test_los_titulos_tienen_jerarquia_y_van_en_negro():
+    """La base de pandoc deja los tres niveles iguales y en azul."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import RGBColor
+
+    doc = Document(str(PLANTILLAS / "economia-fce" / "referencia.docx"))
+    estilos = {n: next(st for st in doc.styles if st.name == f"Heading {n}")
+               for n in (1, 2, 3)}
+    for st in estilos.values():
+        assert st.font.color.rgb == RGBColor(0, 0, 0)
+        assert st.font.bold is True
+    assert estilos[1].paragraph_format.alignment == WD_ALIGN_PARAGRAPH.CENTER
+    assert estilos[2].paragraph_format.alignment == WD_ALIGN_PARAGRAPH.LEFT
+    assert estilos[3].font.italic is True
+
+
+@pytest.mark.parametrize("perfil_id", ["economia-fce", "medicina-fm", "unmsm-general"])
+def test_ningun_estilo_remite_la_fuente_al_tema(perfil_id):
+    """Una remisión al tema (w:asciiTheme…) manda sobre w:ascii: los títulos
+    salían en Aptos Display aunque el perfil pide otra fuente."""
+    import zipfile
+
+    with zipfile.ZipFile(PLANTILLAS / perfil_id / "referencia.docx") as z:
+        estilos = z.read("word/styles.xml").decode("utf-8")
+    for attr in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+        assert f"w:{attr}=" not in estilos, attr
