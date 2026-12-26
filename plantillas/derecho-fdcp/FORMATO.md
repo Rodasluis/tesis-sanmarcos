@@ -25,6 +25,8 @@ Si tu escuela pide otra cosa, se cambia en el perfil y se vuelve a
 generar la plantilla:
 
 - márgenes: 2,5 cm salvo el izquierdo, 3,0 cm para encuadernación (valores operativos; la norma no los fija)
+- títulos: negro; nivel 1 centrado y en negrita, nivel 2 a la izquierda y en negrita, nivel 3 en negrita y cursiva (niveles de APA 7; valor operativo)
+- referencias: sangría francesa de 1.27 cm (APA 7, §9.43; valor operativo)
 
 ## Qué NO resuelve esta plantilla
 

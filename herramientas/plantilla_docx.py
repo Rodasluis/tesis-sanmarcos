@@ -24,9 +24,9 @@ import tempfile
 from typing import Any
 
 from docx import Document
-from docx.enum.text import WD_LINE_SPACING
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt
+from docx.shared import Cm, Pt, RGBColor
 
 from herramientas.perfiles import PENDIENTE, Perfil, cargar, listar
 
@@ -48,6 +48,21 @@ CARTA = (Cm(21.59), Cm(27.94))
 ESTILOS_CUERPO = ("Normal", "Body Text", "First Paragraph", "Compact")
 #: Estilos que van a espacio simple y cuerpo menor cuando la norma lo pide.
 ESTILOS_MENORES = ("Footnote Text", "Block Text", "Bibliography")
+
+
+#: Sangría francesa de las referencias. APA 7 (§9.43) la fija en 0,5 pulgadas;
+#: ninguna norma de la UNMSM leída dice otra cosa, así que es valor operativo.
+SANGRIA_REFERENCIAS_CM = 1.27
+
+#: Jerarquía de títulos: (alineación, negrita, cursiva) por nivel. Sigue los
+#: tres primeros niveles de títulos de APA 7. La norma de la UNMSM no fija el
+#: formato de los títulos; la base de pandoc los deja todos iguales y en azul,
+#: y así no se distingue un capítulo de un apartado.
+JERARQUIA_TITULOS = {
+    1: (WD_ALIGN_PARAGRAPH.CENTER, True, False),
+    2: (WD_ALIGN_PARAGRAPH.LEFT, True, False),
+    3: (WD_ALIGN_PARAGRAPH.LEFT, True, True),
+}
 
 
 class SinPandoc(RuntimeError):
@@ -82,6 +97,26 @@ def _base_pandoc(destino: pathlib.Path) -> pathlib.Path:
     return destino
 
 
+# Atributos que remiten la fuente al tema de Office. Si quedan, mandan sobre la
+# fuente explícita: los títulos de la plantilla de Quarto remiten a la fuente
+# «major» del tema (Aptos Display), y Word los muestra en esa fuente aunque
+# w:ascii diga Times New Roman; LibreOffice, si no la tiene, la sustituye por
+# otra cualquiera.
+ATRIBUTOS_TEMA = ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme")
+
+
+def _fijar_rfonts(rpr, familia: str) -> None:
+    """Fija la familia en w:rFonts y quita las remisiones al tema."""
+    rfonts = rpr.find(qn("w:rFonts"))
+    if rfonts is None:
+        rfonts = rpr.makeelement(qn("w:rFonts"), {})
+        rpr.append(rfonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        rfonts.set(qn(attr), familia)
+    for attr in ATRIBUTOS_TEMA:
+        rfonts.attrib.pop(qn(attr), None)
+
+
 def _fijar_defaults(doc: Document, familia: str, tamano: int) -> None:
     """Escribe la tipografía en w:docDefaults, que es de donde heredan todos."""
     estilos = doc.styles.element
@@ -95,12 +130,7 @@ def _fijar_defaults(doc: Document, familia: str, tamano: int) -> None:
     if rpr is None:
         return
 
-    rfonts = rpr.find(qn("w:rFonts"))
-    if rfonts is None:
-        rfonts = rpr.makeelement(qn("w:rFonts"), {})
-        rpr.append(rfonts)
-    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
-        rfonts.set(qn(attr), familia)
+    _fijar_rfonts(rpr, familia)
 
     for tag, val in (("w:sz", str(tamano * 2)), ("w:szCs", str(tamano * 2))):
         el = rpr.find(qn(tag))
@@ -118,13 +148,7 @@ def _aplicar_estilo(doc: Document, nombre: str, *, familia: str | None = None,
         return
     if familia is not None:
         estilo.font.name = familia
-        rpr = estilo.element.get_or_add_rPr()
-        rfonts = rpr.find(qn("w:rFonts"))
-        if rfonts is None:
-            rfonts = rpr.makeelement(qn("w:rFonts"), {})
-            rpr.append(rfonts)
-        for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
-            rfonts.set(qn(attr), familia)
+        _fijar_rfonts(estilo.element.get_or_add_rPr(), familia)
     if tamano is not None:
         estilo.font.size = Pt(tamano)
     if interlineado is not None and hasattr(estilo, "paragraph_format"):
@@ -133,6 +157,38 @@ def _aplicar_estilo(doc: Document, nombre: str, *, familia: str | None = None,
             pf.line_spacing_rule = WD_LINE_SPACING.SINGLE
         else:
             pf.line_spacing = interlineado
+
+
+def _estilo(doc: Document, nombre: str):
+    return next((st for st in doc.styles if st.name == nombre), None)
+
+
+def _tinta_negra(doc: Document, nombre: str) -> None:
+    """Quita el color de tema de pandoc (azul 0F4761) y deja el texto en negro."""
+    estilo = _estilo(doc, nombre)
+    if estilo is not None:
+        estilo.font.color.rgb = RGBColor(0, 0, 0)
+
+
+def _jerarquia_titulo(doc: Document, nivel: int) -> None:
+    """Negro, negrita y alineación del nivel; del 4 en adelante, como el 3."""
+    estilo = _estilo(doc, f"Heading {nivel}")
+    if estilo is None:
+        return
+    alineacion, negrita, cursiva = JERARQUIA_TITULOS.get(nivel, JERARQUIA_TITULOS[3])
+    _tinta_negra(doc, f"Heading {nivel}")
+    estilo.font.bold = negrita
+    estilo.font.italic = cursiva
+    estilo.paragraph_format.alignment = alineacion
+
+
+def _sangria_francesa(doc: Document, nombre: str, cm: float) -> None:
+    estilo = _estilo(doc, nombre)
+    if estilo is None:
+        return
+    pf = estilo.paragraph_format
+    pf.left_indent = Cm(cm)
+    pf.first_line_indent = Cm(-cm)
 
 
 def construir(perfil: Perfil, raiz: pathlib.Path = RAIZ) -> tuple[pathlib.Path, list[str]]:
@@ -165,6 +221,15 @@ def construir(perfil: Perfil, raiz: pathlib.Path = RAIZ) -> tuple[pathlib.Path, 
     if op:
         notas.append("papel: A4 (valor operativo)")
 
+    notas.append(
+        "títulos: negro; nivel 1 centrado y en negrita, nivel 2 a la izquierda y "
+        "en negrita, nivel 3 en negrita y cursiva (niveles de APA 7; valor operativo)"
+    )
+    notas.append(
+        f"referencias: sangría francesa de {SANGRIA_REFERENCIAS_CM} cm "
+        "(APA 7, §9.43; valor operativo)"
+    )
+
     with tempfile.TemporaryDirectory() as tmp:
         base = _base_pandoc(pathlib.Path(tmp) / "reference.docx")
         doc = Document(str(base))
@@ -195,14 +260,23 @@ def construir(perfil: Perfil, raiz: pathlib.Path = RAIZ) -> tuple[pathlib.Path, 
                         interlineado=float(il_notas) if il_notas else 1.0)
         _aplicar_estilo(doc, "Bibliography", familia=familia, tamano=tamano,
                         interlineado=float(il_refs) if il_refs else interlineado)
+        _sangria_francesa(doc, "Bibliography", SANGRIA_REFERENCIAS_CM)
 
-        for nivel, escala in ((1, 1.0), (2, 1.0), (3, 1.0)):
+        for nivel in range(1, 7):
             _aplicar_estilo(doc, f"Heading {nivel}", familia=familia,
-                            tamano=round(tamano * escala), interlineado=interlineado)
+                            tamano=tamano, interlineado=interlineado)
+            _jerarquia_titulo(doc, nivel)
         _aplicar_estilo(doc, "Title", familia=familia, tamano=tamano + 2)
+        _tinta_negra(doc, "Title")
         for cap in ("Caption", "Table Caption", "Image Caption"):
             _aplicar_estilo(doc, cap, familia=familia, tamano=max(tamano - 1, 8),
                             interlineado=1.0)
+
+        # Ningún estilo debe seguir remitiendo al tema: los que no fijan
+        # familia heredan entonces la de w:docDefaults, que es la del perfil.
+        for rfonts in doc.styles.element.iter(qn("w:rFonts")):
+            for attr in ATRIBUTOS_TEMA:
+                rfonts.attrib.pop(qn(attr), None)
 
         destino_dir = raiz / "plantillas" / perfil.id
         destino_dir.mkdir(parents=True, exist_ok=True)

@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 import docx
 import yaml
 
-from herramientas import caratula, docx_numeracion, pdf, registro_ia, rutas
+from herramientas import caratula, docx_numeracion, docx_tablas, pdf, registro_ia, rutas
 from herramientas.informe import Informe
 from herramientas.perfiles import ErrorDePerfil, cargar_de, perfil_activo
 
@@ -1001,12 +1001,21 @@ def _render(entradas: list[pathlib.Path], destino: pathlib.Path,
         return False, (f"no se pudo mover el documento a su carpeta: {e}. "
                        f"{_consejo_ruta_larga(destino)}")
 
+    # Quarto escribe las tablas con alineación doble en las celdas, dos bloques
+    # de propiedades en el título y filas que se parten entre páginas; nada de
+    # eso falla el render. Ver `herramientas/docx_tablas.py`.
+    tablas = ""
+    try:
+        docx_tablas.arreglar(destino)
+    except Exception as e:  # noqa: BLE001
+        tablas = f"TABLAS: no se pudo ajustar el formato de las tablas: {e}"
+
     perdidas = [ln.split("Could not fetch resource", 1)[1].split(":")[0].strip()
                 for ln in (r.stderr or "").splitlines()
                 if "Could not fetch resource" in ln]
     if perdidas:
         return True, "FIGURAS: " + "; ".join(perdidas[:6])
-    return True, ""
+    return True, tablas
 
 
 RE_CERCO = re.compile(r"^\s*(```|~~~)")
@@ -1473,6 +1482,8 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
                              f"porque no se encontraron: "
                              f"{motivo.removeprefix('FIGURAS:').strip()}. Revisa las "
                              f"rutas en los capítulos")
+        elif motivo.startswith("TABLAS:"):
+            inf.aviso("T32", f"{etiqueta}: {motivo.removeprefix('TABLAS:').strip()}")
         revisar_docx(destino, inf)
 
         # El archivo de Desarrollo también se numera (Anexo 2A): preliminares en
