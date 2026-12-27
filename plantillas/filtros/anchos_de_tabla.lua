@@ -41,7 +41,10 @@ las columnas de texto del cuerpo.
 
 Quarto pone el título de la tabla en una tabla externa de una celda, que tiene
 su propio margen interior. Por eso el ancho disponible es el del texto menos
-ese margen.
+ese margen. Después del render, `herramientas/docx_tablas.py` saca la tabla de
+ese contenedor; el filtro corre antes y no lo sabe, así que las columnas quedan
+con una holgura de ese margen, que no se nota porque la tabla ocupa el ancho
+entero.
 
 Las tablas de una sola columna (las que Quarto usa para poner el título junto a
 la tabla) no se tocan.
