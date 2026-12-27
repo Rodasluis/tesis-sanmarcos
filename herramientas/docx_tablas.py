@@ -17,12 +17,23 @@ sin error y las tablas quedan mal.
    segundo, que es el que trae el estilo.
 3. **Filas partidas entre dos páginas.** Ninguna fila lleva `w:cantSplit`, así
    que una celda de varias líneas puede quedar con la mitad en cada página. Se
-   agrega a las filas de las tablas que no contienen otra tabla: la fila de la
-   tabla externa ocupa la tabla entera, y prohibir que se parta la sacaría de
-   la página cuando la tabla es larga.
+   agrega a las filas de las tablas que no contienen otra tabla: si quedara
+   una tabla externa (ver 4), su fila ocupa la tabla entera, y prohibir que se
+   parta la sacaría de la página cuando la tabla es larga.
+4. **La tabla externa de una celda.** Esa tabla con que Quarto envuelve el
+   título y la tabla tiene una sola fila, y LibreOffice no parte una fila que
+   contiene otra tabla: cuando la tabla no cabe en lo que queda de la página,
+   la manda entera a la siguiente y deja la anterior casi vacía. Word sí la
+   parte, así que el defecto solo aparece en el PDF. Aquí se saca el contenido
+   de la celda al cuerpo del documento —el título, la tabla y los marcadores de
+   la referencia cruzada, en el mismo orden— y se quita el párrafo vacío con
+   que Quarto cierra la celda. La tabla queda igual de ancha y las referencias
+   `@tbl-…` siguen llevando a ella.
 
-Además, el título de una tabla envuelta se ata a la tabla (`w:keepNext`) para
-que no quede solo al pie de una página.
+Además, el título de una tabla se ata a la tabla (`w:keepNext`) para que no
+quede solo al pie de una página. Con la tabla ya fuera del contenedor, Word y
+LibreOffice la parten entre páginas como cualquier otra y repiten la fila de
+encabezado.
 
 Uso:
     uv run python -m herramientas.docx_tablas documento.docx
@@ -119,23 +130,84 @@ def _atar_titulo(tc) -> int:
             continue
         if not any(x.tag == qn("w:tbl") for x in hijos[i + 1:]):
             continue
-        ppr = h.find(qn("w:pPr"))
-        if ppr is None:
-            ppr = h.makeelement(qn("w:pPr"), {})
-            h.insert(0, ppr)
-        if ppr.find(qn("w:keepNext")) is None:
-            ppr.append(ppr.makeelement(qn("w:keepNext"), {}))
-            _ordenar_ppr(ppr)
-            atados += 1
+        atados += _atar(h)
     return atados
+
+
+#: Lo que puede traer la celda de una tabla externa para que se la saque.
+HIJOS_DE_CONTENEDOR = {qn(f"w:{t}") for t in (
+    "p", "tbl", "bookmarkStart", "bookmarkEnd")}
+
+
+def _vacio(p) -> bool:
+    """¿Es un párrafo sin nada que se imprima ni a lo que se pueda remitir?"""
+    return p.tag == qn("w:p") and all(h.tag == qn("w:pPr") for h in p)
+
+
+def _atar(p) -> bool:
+    ppr = p.find(qn("w:pPr"))
+    if ppr is None:
+        ppr = p.makeelement(qn("w:pPr"), {})
+        p.insert(0, ppr)
+    if ppr.find(qn("w:keepNext")) is not None:
+        return False
+    ppr.append(ppr.makeelement(qn("w:keepNext"), {}))
+    _ordenar_ppr(ppr)
+    return True
+
+
+def _desenvolver(tbl, cuenta: dict[str, int]) -> None:
+    """Saca al cuerpo el contenido de la tabla externa de una celda.
+
+    Solo se toca una tabla del cuerpo con una fila y una celda que contenga
+    otra tabla y nada más que párrafos, tablas y marcadores: eso es lo que
+    escribe Quarto para una tabla con `{#tbl-…}`. Las figuras también van en
+    una tabla de una celda, pero sin otra tabla dentro, y se quedan como están.
+
+    Los párrafos que salen de la celda pasan por el mismo arreglo que los de
+    dentro de una tabla (un solo `w:pPr`), y los que van antes de la tabla
+    quedan atados a ella. Los conteos se suman en `cuenta`.
+    """
+    padre = tbl.getparent()
+    if padre is None or padre.tag != qn("w:body"):
+        return
+    filas = tbl.findall(qn("w:tr"))
+    if len(filas) != 1:
+        return
+    celdas = filas[0].findall(qn("w:tc"))
+    if len(celdas) != 1:
+        return
+    hijos = [h for h in celdas[0] if h.tag != qn("w:tcPr")]
+    if not any(h.tag == qn("w:tbl") for h in hijos):
+        return
+    if any(h.tag not in HIJOS_DE_CONTENEDOR for h in hijos):
+        return
+    # La celda tiene que acabar en un párrafo, y Quarto le pone uno vacío. En
+    # el cuerpo sobra: dejaría una línea en blanco entre la tabla y su nota.
+    # Se conserva si lo que sigue es otra tabla, porque dos tablas seguidas
+    # sin un párrafo en medio se funden en una.
+    siguiente = tbl.getnext()
+    if (hijos and _vacio(hijos[-1]) and siguiente is not None
+            and siguiente.tag == qn("w:p")):
+        hijos = hijos[:-1]
+    for i, h in enumerate(hijos):
+        if h.tag == qn("w:p"):
+            cuenta["pPr_fundidos"] += _fundir_pprs(h)
+            if any(x.tag == qn("w:tbl") for x in hijos[i + 1:]):
+                cuenta["titulos_atados"] += _atar(h)
+        tbl.addprevious(h)
+    padre.remove(tbl)
+    cuenta["tablas_desenvueltas"] += 1
 
 
 def arreglar(ruta: pathlib.Path) -> dict[str, int]:
     """Aplica los arreglos sobre el .docx en su sitio. Devuelve los conteos."""
     doc = Document(str(ruta))
     cuerpo = doc.element.body
-    cuenta = {"pPr_fundidos": 0, "jc_duplicados": 0, "filas_sin_partir": 0,
-              "titulos_atados": 0}
+    cuenta = {"tablas_desenvueltas": 0, "pPr_fundidos": 0, "jc_duplicados": 0,
+              "filas_sin_partir": 0, "titulos_atados": 0}
+    for tbl in cuerpo.findall(qn("w:tbl")):
+        _desenvolver(tbl, cuenta)
     for tbl in cuerpo.iter(qn("w:tbl")):
         for p in tbl.iter(qn("w:p")):
             if _fundir_pprs(p):
