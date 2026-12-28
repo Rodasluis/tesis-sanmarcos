@@ -96,7 +96,8 @@ exactamente el `.docx` que se evaluó.
 Además, en `entregables/DOCUMENTO/`: el checklist de tu expediente, la
 declaración jurada del Anexo 4, la autorización de depósito en Cybertesis con su
 licencia, la hoja de metadata complementaria, la declaración de originalidad que
-pide el RENATI y —si decides presentarla— la declaración de uso de IA.
+pide el RENATI y, solo si la pides con `--declaracion-ia`, la declaración de uso
+de IA. Ningún documento de la tesis menciona la IA si no lo pides.
 
 ---
 
@@ -200,7 +201,7 @@ uv run python -m herramientas.instalar_hooks
 
 Esto hace dos cosas. Deja un **registro automático** de lo que Claude escribe,
 edita y ejecuta, en `registro/registro_ia.jsonl` — de ahí sale la declaración de
-uso de IA, y es lo que tu asesor puede mirar para ver el proceso. Y pone una
+uso de IA si la pides, y es lo que tu asesor puede mirar para ver el proceso. Y pone una
 **protección en git** que impide subir sin querer tus datos crudos o los archivos
 de entrega.
 

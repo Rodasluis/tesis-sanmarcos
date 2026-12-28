@@ -137,14 +137,58 @@ def test_genera_el_expediente_completo(proyecto):
     E.preparar(proyecto, solo_comprobar=True)
     documento = proyecto / "entregables" / "DOCUMENTO"
     assert (documento / "declaracion_jurada_pids.md").exists()
-    assert (documento / "declaracion_uso_de_ia.md").exists()
     assert (documento / "checklist_expediente.md").exists()
+
+
+def test_sin_pedirla_no_se_genera_la_declaracion_de_ia(proyecto):
+    escribir_perfil(proyecto)
+    _datos(proyecto)
+    E.preparar(proyecto, solo_comprobar=True)
+    documento = proyecto / "entregables" / "DOCUMENTO"
+    assert not (documento / "declaracion_uso_de_ia.md").exists()
+    checklist = (documento / "checklist_expediente.md").read_text(encoding="utf8")
+    assert "uso de IA" not in checklist
+
+
+def test_sin_pedirla_se_quita_la_declaracion_de_ia_que_quedo_de_antes(proyecto):
+    escribir_perfil(proyecto)
+    _datos(proyecto)
+    E.preparar(proyecto, solo_comprobar=True, declaracion_ia=True)
+    archivo = proyecto / "entregables" / "DOCUMENTO" / "declaracion_uso_de_ia.md"
+    assert archivo.exists()
+    inf = E.preparar(proyecto, solo_comprobar=True)
+    assert not archivo.exists()
+    assert any(h.codigo == "T33" for h in inf.hallazgos)
+
+
+def test_la_declaracion_de_ia_se_genera_si_se_pide(proyecto):
+    escribir_perfil(proyecto)
+    _datos(proyecto)
+    E.preparar(proyecto, solo_comprobar=True, declaracion_ia=True)
+    documento = proyecto / "entregables" / "DOCUMENTO"
+    assert (documento / "declaracion_uso_de_ia.md").exists()
+    checklist = (documento / "checklist_expediente.md").read_text(encoding="utf8")
+    assert "Declaración de uso de IA" in checklist
+
+
+def test_la_declaracion_de_ia_se_puede_pedir_en_los_datos_de_entrega(proyecto):
+    escribir_perfil(proyecto)
+    _datos(proyecto, declaracion_uso_de_ia=True)
+    E.preparar(proyecto, solo_comprobar=True)
+    assert (proyecto / "entregables" / "DOCUMENTO" / "declaracion_uso_de_ia.md").exists()
+
+
+def test_main_acepta_la_opcion_de_la_declaracion_de_ia(proyecto):
+    escribir_perfil(proyecto)
+    _datos(proyecto)
+    E.main(["--comprobar", "--raiz", str(proyecto), "--sin-informe", "--declaracion-ia"])
+    assert (proyecto / "entregables" / "DOCUMENTO" / "declaracion_uso_de_ia.md").exists()
 
 
 def test_la_declaracion_de_ia_dice_que_es_voluntaria(proyecto):
     escribir_perfil(proyecto)
     _datos(proyecto)
-    E.preparar(proyecto, solo_comprobar=True)
+    E.preparar(proyecto, solo_comprobar=True, declaracion_ia=True)
     texto = (proyecto / "entregables" / "DOCUMENTO" /
              "declaracion_uso_de_ia.md").read_text(encoding="utf8")
     assert "voluntaria" in texto.lower()
@@ -191,7 +235,7 @@ def test_la_declaracion_de_ia_resume_el_registro(proyecto):
         json.dumps({"etapa": "redactar", "accion": "escribir"}) + "\n" +
         json.dumps({"etapa": "redactar", "accion": "editar"}) + "\n",
         encoding="utf8")
-    E.preparar(proyecto, solo_comprobar=True)
+    E.preparar(proyecto, solo_comprobar=True, declaracion_ia=True)
     texto = (proyecto / "entregables" / "DOCUMENTO" /
              "declaracion_uso_de_ia.md").read_text(encoding="utf8")
     assert "**2**" in texto and "redactar" in texto
@@ -208,7 +252,7 @@ def test_la_declaracion_de_ia_dice_cuantas_acciones_se_reconstruyeron(proyecto):
         json.dumps({"etapa": "redactar", "reconstruido": True}) + "\n" +
         json.dumps({"etapa": "jurado"}) + "\n",
         encoding="utf8")
-    E.preparar(proyecto, solo_comprobar=True)
+    E.preparar(proyecto, solo_comprobar=True, declaracion_ia=True)
     texto = (proyecto / "entregables" / "DOCUMENTO" /
              "declaracion_uso_de_ia.md").read_text(encoding="utf8")
     assert "**3**" in texto

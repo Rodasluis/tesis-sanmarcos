@@ -174,3 +174,4 @@ capítulo queda en su propio archivo (`06_redactar.json`, `06_redactar-2.json`�
 - Interpretar en V o traer cifras nuevas en VI.
 - Concluir más de lo que los resultados sostienen.
 - Sobrescribir las ediciones del tesista.
+- Mencionar la IA —Claude, agentes, críticos, revisiones automatizadas— en el texto de un capítulo, salvo que el tesista lo pida (CLAUDE.md, principio 5).

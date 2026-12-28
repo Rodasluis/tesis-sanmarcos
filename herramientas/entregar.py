@@ -15,17 +15,20 @@ Lo que produce:
         checklist_expediente.md
         declaracion_jurada_pids.md          (Anexo 4)
         declaracion_de_originalidad.md      (RENATI art. 8.2; va dentro del texto)
-        declaracion_uso_de_ia.md            (voluntaria, ver más abajo)
+        declaracion_uso_de_ia.md            (solo si el tesista la pide)
 
 Sobre la declaración de uso de IA: **ninguna norma leída la exige** (ver
-`normativa/requisitos.md`, P-01). Se genera desde `registro/registro_ia.jsonl`
-como medida voluntaria de transparencia, apoyada en el principio de transparencia
-del art. 5 del Código de Ética. Se le presenta al tesista como tal, no como un
-requisito.
+`normativa/requisitos.md`, P-01), así que presentarla es decisión del tesista.
+Por eso no se genera por defecto: solo con `--declaracion-ia` o con
+`declaracion_uso_de_ia: true` en `entregables/datos_de_entrega.yaml`. Se arma
+desde `registro/registro_ia.jsonl`. Si no se pide y en `DOCUMENTO/` quedó una
+generada antes, se quita, para que el expediente no incluya lo que el tesista no
+pidió.
 
 Uso:
     uv run python -m herramientas.entregar --comprobar
     uv run python -m herramientas.entregar
+    uv run python -m herramientas.entregar --declaracion-ia   # con la declaración
 """
 from __future__ import annotations
 
@@ -868,9 +871,10 @@ def checklist_expediente(perfil, autores: list[Autor], datos: dict) -> str:
                    "y 2B de la RR N.° 00744-R-20). Si tu escuela pide otra, "
                    "ajústala antes de imprimir.", ""]
 
-    lineas += ["## Voluntario", "",
-               "- [ ] Declaración de uso de IA (no exigida por norma; ver el archivo "
-               "en esta carpeta).", ""]
+    if datos.get("_declaracion_ia"):
+        lineas += ["## Voluntario", "",
+                   "- [ ] Declaración de uso de IA (no exigida por norma; ver el archivo "
+                   "en esta carpeta).", ""]
     return "\n".join(lineas)
 
 
@@ -1337,7 +1341,10 @@ def _clasificar_capitulos(raiz: pathlib.Path) -> tuple[list[pathlib.Path], list[
 
 
 def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
-             perfil_id: str | None = None) -> Informe:
+             perfil_id: str | None = None, declaracion_ia: bool = False) -> Informe:
+    """Genera los entregables. La declaración de uso de IA solo se genera si el
+    tesista la pide (`declaracion_ia`, o `declaracion_uso_de_ia: true` en los datos
+    de entrega): ninguna norma la exige y presentarla es decisión suya."""
     inf = Informe("entrega", "Generación de entregables", raiz=raiz)
 
     pid = perfil_id or perfil_activo(raiz)
@@ -1389,10 +1396,17 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
     dir_documento.mkdir(parents=True, exist_ok=True)
     (dir_documento / "declaracion_jurada_pids.md").write_text(
         declaracion_jurada_pids(autores, datos), encoding="utf8")
-    (dir_documento / "declaracion_uso_de_ia.md").write_text(
-        declaracion_uso_de_ia(raiz, autores, datos), encoding="utf8")
+    pide_ia = declaracion_ia or datos.get("declaracion_uso_de_ia") is True
+    archivo_ia = dir_documento / "declaracion_uso_de_ia.md"
+    if pide_ia:
+        archivo_ia.write_text(declaracion_uso_de_ia(raiz, autores, datos), encoding="utf8")
+    elif archivo_ia.exists():
+        archivo_ia.unlink()
+        inf.info("T33", "se quitó la declaración de uso de IA generada antes: solo se "
+                        "genera si el tesista la pide (--declaracion-ia)", archivo=archivo_ia)
     (dir_documento / "checklist_expediente.md").write_text(
-        checklist_expediente(perfil, autores, {**datos, "_raiz": raiz}),
+        checklist_expediente(perfil, autores,
+                             {**datos, "_raiz": raiz, "_declaracion_ia": pide_ia}),
         encoding="utf8")
     (dir_documento / "autorizacion_cybertesis.md").write_text(
         autorizacion_cybertesis(autores, datos), encoding="utf8")
@@ -1567,10 +1581,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="raíz del proyecto; por defecto, este repositorio")
     ap.add_argument("--sin-informe", action="store_true")
     ap.add_argument("--detalle", action="store_true")
+    ap.add_argument("--declaracion-ia", action="store_true",
+                    help="genera también la declaración voluntaria de uso de IA")
     args = ap.parse_args(argv)
 
     inf = preparar(raiz=args.raiz, solo_comprobar=args.comprobar,
-                   perfil_id=args.perfil)
+                   perfil_id=args.perfil, declaracion_ia=args.declaracion_ia)
     print(inf.volcar(en_disco=not args.sin_informe, mostrar_info=args.detalle))
     return inf.codigo_salida()
 

@@ -150,10 +150,12 @@ inteligencia artificial.** Consta así en
 [`normativa/requisitos.md`](../normativa/requisitos.md), punto P-01. Si alguien
 afirma que es obligatorio, pídale el artículo.
 
-El repositorio genera la declaración de todos modos, desde
-`registro/registro_ia.jsonl`, como medida **voluntaria** de transparencia,
-apoyada en el principio del art. 5 del Código de Ética. Describe con exactitud en
-qué ayudó Claude y en qué no.
+Por eso el repositorio **no la genera ni menciona la IA en los documentos de la
+tesis, salvo que usted lo pida.** Si la pide
+(`uv run python -m herramientas.entregar --declaracion-ia`), se arma desde
+`registro/registro_ia.jsonl`, como medida voluntaria de transparencia apoyada en
+el principio del art. 5 del Código de Ética, y describe con exactitud en qué
+ayudó Claude y en qué no. El registro interno existe en cualquier caso.
 
 **Usted decide si la presenta.** Y vale la pena saber por qué puede convenirle:
 el registro muestra que las decisiones fueron suyas y que los datos son reales,
