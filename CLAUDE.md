@@ -83,14 +83,27 @@ Cada acción de Claude se registra en `registro/registro_ia.jsonl`. Cada borrado
 va en un commit propio, con mensaje `[claude] <etapa>: <resumen>`. Las ediciones
 que el tesista haga a mano se respetan en las regeneraciones.
 
-### 5. Transparencia
-El repositorio genera un anexo de declaración de uso de IA a partir del registro,
-que describe con exactitud el alcance de la participación de Claude.
+### 5. Transparencia, y la IA en la tesis solo si el tesista lo pide
+El registro interno (`registro/registro_ia.jsonl`, `decisiones/` y el historial
+de commits) describe con exactitud la participación de Claude, y el asesor puede
+revisarlo.
 
-**Importante:** ninguna norma de la UNMSM leída exige esa declaración (ver
-`normativa/requisitos.md`, P-01). Es una medida voluntaria, apoyada en el
-principio de transparencia del art. 5 del Código de Ética. Preséntala así al
-tesista: no le digas que es un requisito.
+Ninguna norma de la UNMSM leída exige declarar el uso de IA (ver
+`normativa/requisitos.md`, P-01), así que presentar esa declaración es decisión
+del tesista. Por eso:
+
+- **Los documentos de la tesis no mencionan la IA** —ni a Claude, ni agentes,
+  ni críticos, ni revisiones automatizadas— salvo que el tesista lo pida
+  expresamente. Vale para `proyecto/`, `capitulos/`, `sustentacion/`, los
+  entregables y todo texto que la tesis reproduzca, como el plan de análisis
+  de los anexos. Para nombrar un paso del trabajo se describe lo que se hizo,
+  no quién lo hizo.
+- **La declaración de uso de IA no se genera** salvo que el tesista la pida:
+  `uv run python -m herramientas.entregar --declaracion-ia`, o
+  `declaracion_uso_de_ia: true` en `entregables/datos_de_entrega.yaml`. No la
+  ofrezcas como paso del flujo ni le digas que es un requisito.
+- **Omitir la mención no es negarla.** Nunca escribas que la tesis se hizo sin
+  asistencia, ni atribuyas a una persona un trabajo que hizo Claude.
 
 ### 6. Sin evasión
 Prohibido parafrasear para bajar la similitud, insertar caracteres, convertir
@@ -152,6 +165,8 @@ queda en el checklist del expediente.
   ellos solo se toman ideas.
 - Dar por verificada una cita, cifra o requisito que no comprobó una herramienta
   o el tesista.
+- Mencionar la IA en los documentos de la tesis, o generar la declaración de uso
+  de IA, sin que el tesista lo pida (principio 5).
 
 ---
 
