@@ -500,11 +500,22 @@ def test_entregar_pide_los_dos_docx_con_las_carpetas_del_articulo_13():
     assert "El PDF no sirve" in cuerpo
 
 
-def test_entregar_presenta_la_declaracion_de_ia_como_voluntaria():
-    """Principio 5: ninguna norma leída la exige y no se presenta como requisito."""
+def test_entregar_genera_la_declaracion_de_ia_solo_si_se_pide():
+    """Principio 5: ninguna norma leída la exige, así que solo se genera si el
+    tesista la pide, y no se presenta como requisito."""
     cuerpo = _cuerpo("entregar")
     assert "no la exige ninguna norma leída" in cuerpo
-    assert "No le digas que tiene que entregarla" in cuerpo
+    assert "no se genera salvo que el tesista" in cuerpo
+    assert "--declaracion-ia" in cuerpo
+    assert "presentarla como un requisito" in cuerpo
+
+
+def test_las_skills_que_escriben_la_tesis_no_mencionan_la_ia_sin_pedirlo():
+    """Principio 5: los documentos de la tesis no mencionan la IA salvo que el
+    tesista lo pida."""
+    for skill in ("redactar", "proyecto", "analizar", "sustentacion"):
+        cuerpo = _cuerpo(skill)
+        assert "Mencionar la IA" in cuerpo and "principio 5" in cuerpo, skill
 
 
 def test_entregar_distingue_el_anexo_4_de_la_declaracion_de_ia():

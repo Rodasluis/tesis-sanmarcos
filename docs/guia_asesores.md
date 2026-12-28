@@ -52,8 +52,9 @@ retoque casual.
 Una línea por acción: fecha, etapa, herramienta, archivo tocado. Permite ver
 **qué partes del texto se redactaron con asistencia y cuándo**.
 
-Si quiere el resumen en prosa en lugar del registro crudo, el repositorio genera
-un anexo de declaración de uso de IA en `entregables/DOCUMENTO/`. Conviene que
+Si quiere el resumen en prosa en lugar del registro crudo, el repositorio puede
+generar un anexo de declaración de uso de IA en `entregables/DOCUMENTO/`, si el
+tesista lo pide (`--declaracion-ia`). Conviene que
 sepa una cosa: **ninguna norma de la UNMSM que hayamos leído exige esa
 declaración.** Es una medida voluntaria de transparencia, apoyada en el
 principio del art. 5 del Código de Ética. Si usted cree que debe presentarse,

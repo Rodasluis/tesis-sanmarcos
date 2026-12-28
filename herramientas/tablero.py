@@ -204,7 +204,7 @@ def construir_html(datos: dict) -> str:
               "bien" if datos["cuentas"]["Resultados"] else "neutro"),
         _tile(str(datos["cuentas"]["AccionesIA"]), "acciones de IA registradas",
               "bien" if datos["cuentas"]["AccionesIA"] else "neutro",
-              "alimenta la declaración de uso de IA"),
+              "registro interno del proceso"),
     ]
 
     filas_etapas = []

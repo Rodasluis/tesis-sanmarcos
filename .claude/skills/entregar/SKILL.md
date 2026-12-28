@@ -23,7 +23,7 @@ entregables/
     checklist_expediente.md
     declaracion_jurada_pids.md
     declaracion_de_originalidad.md
-    declaracion_uso_de_ia.md
+    declaracion_uso_de_ia.md        (solo si el tesista la pide)
     autorizacion_cybertesis.md
     metadata_complementaria.md
 ```
@@ -108,10 +108,18 @@ pasa antes de que lo lea un jurado. Comprueba:
 evaluar la tesis en PIDS, y va en el expediente.
 
 **La declaración de uso de IA no la exige ninguna norma leída** (está en
-`normativa/requisitos.md`, P-01). Se genera desde `registro/registro_ia.jsonl`
-como medida voluntaria de transparencia, apoyada en el art. 5 del Código de
-Ética. Dísela al tesista así: existe, describe con exactitud en qué ayudó Claude,
-y **él decide si la presenta**. No le digas que tiene que entregarla.
+`normativa/requisitos.md`, P-01), y por eso **no se genera salvo que el tesista
+la pida**:
+
+```
+uv run python -m herramientas.entregar --declaracion-ia
+```
+
+o `declaracion_uso_de_ia: true` en `entregables/datos_de_entrega.yaml`. No la
+ofrezcas ni la generes por tu cuenta: presentarla es decisión suya (CLAUDE.md,
+principio 5). Si la pide, se arma desde `registro/registro_ia.jsonl` y describe
+con exactitud en qué ayudó Claude. Sin pedirla, `entregar` quita la que haya
+quedado de una generación anterior.
 
 ## 5. El checklist del expediente
 
@@ -145,7 +153,8 @@ Registra con etapa `entregar`.
 
 ## Qué NO hacer aquí
 
-- Presentar la declaración de uso de IA como un requisito.
+- Generar la declaración de uso de IA, o mencionar la IA en los entregables, sin
+  que el tesista lo pida; o presentarla como un requisito.
 - Convertir una tabla o una fórmula en imagen para que "entre mejor". Es la falta
   del art. 30 c).
 - Inventar un requisito de la facultad que no esté en `normativa/requisitos.md`.
