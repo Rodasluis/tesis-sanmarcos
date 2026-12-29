@@ -130,6 +130,67 @@ def test_tesis_grupal_sin_objetivos_por_autor_es_error(proyecto):
     assert errores and "objetivos definidos" in errores[0].mensaje
 
 
+def _docx_con_pagina_horizontal(ruta):
+    """Un .docx como los que deja Quarto con un `::: landscape`: solo la última
+    sección trae el tamaño de página y los márgenes."""
+    from docx import Document
+    from docx.enum.section import WD_ORIENT, WD_SECTION
+    from docx.oxml.ns import qn
+    from docx.shared import Cm
+
+    doc = Document()
+    doc.add_paragraph("Introducción")
+    horizontal = doc.add_section(WD_SECTION.NEW_PAGE)
+    horizontal.orientation = WD_ORIENT.LANDSCAPE
+    horizontal.page_width, horizontal.page_height = Cm(29.7), Cm(21)
+    doc.add_paragraph("Tabla ancha")
+    doc.add_section(WD_SECTION.NEW_PAGE)
+    doc.add_paragraph("Anexo vertical")
+    final = doc.sections[-1]
+    final.page_width, final.page_height = Cm(21), Cm(29.7)
+    for seccion in doc.sections[:-1]:
+        es_horizontal = seccion.orientation == WD_ORIENT.LANDSCAPE
+        nombres = ("w:pgMar",) if es_horizontal else ("w:pgSz", "w:pgMar")
+        for nombre in nombres:
+            el = seccion._sectPr.find(qn(nombre))
+            if el is not None:
+                seccion._sectPr.remove(el)
+    doc.save(str(ruta))
+
+
+def test_los_dos_archivos_llevan_el_tamano_de_pagina_en_todas_sus_secciones(proyecto, monkeypatch):
+    """Una página horizontal parte el documento en secciones, y Quarto solo pone el
+    tamaño de página en la última. Si no se completa, las anteriores salen en
+    carta: pasaba en el archivo de «Protocolo y Complemento», que es el que lleva
+    los anexos horizontales."""
+    from docx import Document
+    from docx.oxml.ns import qn
+
+    escribir_perfil(proyecto)
+    _datos(proyecto)
+    escribir_capitulo(proyecto, "01-introduccion", "# Introducción\n\nTexto.\n")
+    escribir_capitulo(proyecto, "91-anexos", "# Anexos\n\nTexto.\n")
+    referencia = proyecto / "plantillas" / "prueba" / "referencia.docx"
+    referencia.parent.mkdir(parents=True, exist_ok=True)
+    Document().save(str(referencia))
+
+    def render(entradas, destino, *a, **kw):
+        _docx_con_pagina_horizontal(destino)
+        return True, ""
+
+    monkeypatch.setattr(E, "_render", render)
+    monkeypatch.setattr(E, "_convertir_a_pdf", lambda *a, **kw: None)
+    E.preparar(proyecto)
+
+    generados = sorted((proyecto / "entregables" / "TEXTO").glob("*.docx"))
+    assert [("Desarrollo" in g.name, "Complemento" in g.name) for g in generados] == [
+        (True, False), (False, True)]
+    for ruta in generados:
+        for seccion in Document(str(ruta)).sections:
+            assert seccion._sectPr.find(qn("w:pgSz")) is not None, ruta.name
+            assert seccion._sectPr.find(qn("w:pgMar")) is not None, ruta.name
+
+
 def test_genera_el_expediente_completo(proyecto):
     escribir_perfil(proyecto)
     _datos(proyecto)

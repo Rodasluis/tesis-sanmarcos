@@ -1500,12 +1500,22 @@ def preparar(raiz: pathlib.Path = RAIZ, solo_comprobar: bool = False,
             inf.aviso("T32", f"{etiqueta}: {motivo.removeprefix('TABLAS:').strip()}")
         revisar_docx(destino, inf)
 
+        # Una página horizontal (`::: landscape`) parte el documento en secciones,
+        # y Quarto solo escribe el tamaño de página y los márgenes en la última:
+        # las anteriores salían en el tamaño por defecto de Word o LibreOffice
+        # (carta). Se completa en los dos archivos, porque los anexos horizontales
+        # van en el de «Protocolo y Complemento».
+        try:
+            docx_numeracion.completar_secciones(destino)
+        except Exception as e:  # noqa: BLE001
+            inf.aviso("T34", f"no se pudo fijar el tamaño de página y los márgenes de "
+                             f"todas las secciones: {e}", archivo=destino)
+
         # El archivo de Desarrollo también se numera (Anexo 2A): preliminares en
         # romanos y cuerpo en arábigos desde la introducción. Sin preliminares,
         # todo en arábigos.
         if etiqueta == "desarrollo":
             try:
-                docx_numeracion.completar_secciones(destino)
                 docx_numeracion.aplicar(destino, posicion=posicion)
                 inf.info("T31", "numeración aplicada: preliminares en romanos y cuerpo "
                                 "en arábigos", archivo=destino)
