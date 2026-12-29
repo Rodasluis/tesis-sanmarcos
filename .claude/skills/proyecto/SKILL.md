@@ -152,4 +152,4 @@ recuerde.
 - No exijas anexos que el perfil no pide.
 - No escribas una metodología que no se corresponde con los datos que hay.
 - No condiciones el avance a que alguien externo confirme nada.
-- Mencionar la IA —Claude, agentes, críticos, revisiones automatizadas— en el proyecto, salvo que el tesista lo pida (CLAUDE.md, principio 5).
+- Mencionar la IA —Claude, agentes, críticos, el jurado simulado, revisiones automatizadas— o dejar notas del flujo como «aprobado por el tesista» en el proyecto, salvo que el tesista lo pida (CLAUDE.md, principio 5).

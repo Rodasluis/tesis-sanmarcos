@@ -110,6 +110,15 @@ mejor que haberla olvidado.
 
 Registra con etapa `jurado`.
 
+**Lo que se haga para atender las observaciones no nombra al jurado simulado.**
+Si el tesista decide agregar pruebas, enmendar el plan o reescribir un pasaje,
+el texto de la tesis, el plan que reproducen los anexos, los programas y sus
+nombres describen lo que se hizo —«pruebas de la revisión final», «enmienda
+posterior a los resultados»—, no quién lo pidió: nada de «que pidió el jurado
+simulado», «en la etapa de jurado» ni `analisis_NN_jurado.py` (CLAUDE.md,
+principio 5). El registro de esta etapa sí lo dice, y está bien que lo diga:
+es el registro interno.
+
 ## Qué NO hacer aquí
 
 - Presentar esto como una aprobación, una nota o un pronóstico de nota.
@@ -118,3 +127,6 @@ Registra con etapa `jurado`.
 - Atender tú las observaciones de fondo sin decidirlo con el tesista: cambian lo
   que él va a defender.
 - Dar por respondida una pregunta que el tesista no respondió.
+- Nombrar al jurado simulado, o mencionar la IA, en lo que se escriba o se
+  programe para atender sus observaciones, salvo que el tesista lo pida
+  (CLAUDE.md, principio 5).

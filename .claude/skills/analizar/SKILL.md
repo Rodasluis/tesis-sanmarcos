@@ -123,4 +123,4 @@ Registra con etapa `analizar`.
 - No redondees hasta que un resultado parezca significativo.
 - No escribas una cita de participante que no esté en una transcripción.
 - No presentes como causal lo que es correlacional.
-- Mencionar la IA —Claude, agentes, críticos, revisiones automatizadas— en el plan de análisis, que la tesis reproduce en sus anexos, salvo que el tesista lo pida (CLAUDE.md, principio 5).
+- Mencionar la IA —Claude, agentes, críticos, el jurado simulado, revisiones automatizadas— o dejar notas del flujo como «aprobado por el tesista» en el plan de análisis, que la tesis reproduce en sus anexos, salvo que el tesista lo pida (CLAUDE.md, principio 5).
