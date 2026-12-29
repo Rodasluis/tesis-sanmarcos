@@ -34,6 +34,7 @@ se comprueban contra `referencias.bib`, que puede estar mal.
 | Citas y referencias | que cada cita exista y cada textual tenga página | cita que no está en el `.bib` |
 | Cifras | que todo número del texto esté en `resultados/` | cifra escrita a mano |
 | Estructura | las secciones que pide el perfil, en su orden | sección faltante |
+| Menciones de la IA | que los documentos y los entregables no nombren la IA, los críticos, el jurado simulado ni las notas del flujo (principio 5) | «las pruebas que pidió el jurado simulado» en un anexo |
 | Similitud interna | repeticiones y fragmentos sin citar | párrafo copiado de la biblioteca |
 
 ## 3. Lo que el puntaje no es

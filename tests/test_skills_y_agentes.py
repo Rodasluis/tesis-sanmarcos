@@ -516,6 +516,15 @@ def test_las_skills_que_escriben_la_tesis_no_mencionan_la_ia_sin_pedirlo():
     for skill in ("redactar", "proyecto", "analizar", "sustentacion"):
         cuerpo = _cuerpo(skill)
         assert "Mencionar la IA" in cuerpo and "principio 5" in cuerpo, skill
+        assert "jurado simulado" in cuerpo and "aprobado por el tesista" in cuerpo, skill
+
+
+def test_lo_que_atiende_al_jurado_simulado_no_lo_nombra():
+    """Las pruebas, enmiendas y programas que salen de /jurado describen lo que se
+    hizo («revisión final»), no quién lo pidió."""
+    cuerpo = _cuerpo("jurado")
+    assert "no nombra al jurado simulado" in cuerpo and "principio 5" in cuerpo
+    assert "revisión final" in cuerpo
 
 
 def test_entregar_distingue_el_anexo_4_de_la_declaracion_de_ia():

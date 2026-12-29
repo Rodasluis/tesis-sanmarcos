@@ -90,6 +90,11 @@ Parte de `resultados/banco_preguntas.yaml`, que dejó `/jurado`. Agrégale:
 
 Agrupa por tipo —método, tema, forma— y marca las cinco más probables.
 
+El banco que se escribe en `sustentacion/` dice de dónde viene cada pregunta con el
+momento del trabajo —«capítulo V», «revisión de la literatura», «revisión final»— y
+no con la ruta del registro ni con «jurado simulado»: lo revisa `/verificar`, como
+el resto de los documentos de la tesis (principio 5).
+
 De cada una, el tesista prepara **su** respuesta. Tú ofreces el material de
 apoyo: dónde está el dato en la tesis, qué dice la tabla de robustez. La respuesta
 la dice él, con sus palabras, y se guarda con sus palabras.
@@ -152,4 +157,4 @@ Registra con etapa `sustentacion`.
 - Registrar como suya una respuesta que redactaste tú.
 - Inventar los tiempos, la composición del jurado o la rúbrica.
 - Esconder una limitación para que la exposición quede más redonda.
-- Mencionar la IA —Claude, agentes, críticos, revisiones automatizadas— en las diapositivas, el guion o el banco de preguntas, salvo que el tesista lo pida (CLAUDE.md, principio 5).
+- Mencionar la IA —Claude, agentes, críticos, el jurado simulado, revisiones automatizadas— o dejar notas del flujo como «aprobado por el tesista» en las diapositivas, el guion o el banco de preguntas, salvo que el tesista lo pida (CLAUDE.md, principio 5).

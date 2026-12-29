@@ -46,6 +46,7 @@ from herramientas import (
     verificar_cifras,
     verificar_decisiones,
     verificar_estructura,
+    verificar_menciones_ia,
     verificar_perfil,
     verificar_referencias,
 )
@@ -210,6 +211,9 @@ def verificar(raiz: pathlib.Path = RAIZ, sin_red: bool = True,
         _correr("estructura", "Estructura del documento",
                 "encabezados_de_primer_nivel", "las secciones que pide el perfil",
                 verificar_estructura.verificar, raiz=raiz),
+        _correr("menciones", "Menciones de la IA",
+                "archivos_revisados", "capítulos escritos en `capitulos/`",
+                verificar_menciones_ia.verificar, raiz=raiz),
     ]
     if not rapido:
         componentes.append(

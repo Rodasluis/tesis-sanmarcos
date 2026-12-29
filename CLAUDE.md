@@ -93,11 +93,18 @@ Ninguna norma de la UNMSM leída exige declarar el uso de IA (ver
 del tesista. Por eso:
 
 - **Los documentos de la tesis no mencionan la IA** —ni a Claude, ni agentes,
-  ni críticos, ni revisiones automatizadas— salvo que el tesista lo pida
-  expresamente. Vale para `proyecto/`, `capitulos/`, `sustentacion/`, los
-  entregables y todo texto que la tesis reproduzca, como el plan de análisis
-  de los anexos. Para nombrar un paso del trabajo se describe lo que se hizo,
-  no quién lo hizo.
+  ni críticos, ni el jurado simulado, ni revisiones automatizadas o sus
+  rondas— salvo que el tesista lo pida expresamente. Tampoco llevan las notas
+  del flujo de trabajo que delatan quién hizo qué: «aprobado por el tesista»,
+  «a pedido del tesista», «la respuesta textual del tesista», «la decisión de
+  la etapa 5», los comandos como `/jurado`. Vale para `proyecto/`,
+  `capitulos/`, `sustentacion/`, los entregables y todo texto que la tesis
+  reproduzca o muestre: el plan de análisis de los anexos, la lista de
+  programas de la ficha de reproducibilidad y sus nombres (un programa no se
+  llama `analisis_12_jurado.py`). Para nombrar un paso del trabajo se describe
+  lo que se hizo, no quién lo hizo: las pruebas que pidió el jurado simulado
+  son las de la «revisión final». `verificar_menciones_ia.py`, que corre en
+  `/verificar`, lo comprueba en los `.qmd` y en el texto de los entregables.
 - **La declaración de uso de IA no se genera** salvo que el tesista la pida:
   `uv run python -m herramientas.entregar --declaracion-ia`, o
   `declaracion_uso_de_ia: true` en `entregables/datos_de_entrega.yaml`. No la
