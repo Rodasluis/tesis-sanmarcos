@@ -5,8 +5,9 @@ Claude, ni agentes, ni críticos, ni el jurado simulado, ni revisiones
 automatizadas— salvo que el tesista lo pida. Tampoco llevan las notas del flujo de
 trabajo del repositorio que delatan quién hizo qué: «aprobado por el tesista», «a
 pedido del tesista», «la respuesta textual del tesista», «la decisión de la etapa
-5». Las tesis aprobadas de la UNMSM no traen nada de eso, y para nombrar un paso
-del trabajo se describe lo que se hizo, no quién lo hizo.
+5» o la ruta de un registro de `decisiones/`. Las tesis aprobadas de la UNMSM no
+traen nada de eso, y para nombrar un paso del trabajo se describe lo que se hizo,
+no quién lo hizo.
 
 Qué revisa:
 
@@ -60,7 +61,7 @@ MENCIONES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
         re.I)),
     ("error", "deja una nota del flujo de trabajo", re.compile(
         r"\baprobad[oa]s? por el (?:o la )?tesista\b|\ba pedido del (?:o la )?tesista\b|"
-        r"\brespuesta textual\b|\bdecisi[oó]n de la etapa\b|\bregistro_ia\b", re.I)),
+        r"\brespuesta textual\b|\bdecisi[oó]n de la etapa\b|\bregistro_ia\b|\bdecisiones/", re.I)),
     ("error", "nombra un comando del repositorio", re.compile(
         r"(?<![\w/.])/(?:jurado|redactar|afinar-idea|explorar-datos|analizar|"
         r"sustentacion|verificar|entregar|autopiloto|checkpoint)\b")),

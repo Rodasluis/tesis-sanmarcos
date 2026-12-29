@@ -35,6 +35,17 @@ def test_lo_propio_del_repositorio_es_error(proyecto):
     assert not inf.avisos
 
 
+def test_la_ruta_de_un_registro_de_decisiones_es_error_y_la_palabra_no(proyecto):
+    escribir_capitulo(proyecto, "04-materiales-metodos",
+                      "# Materiales y métodos\n\n"
+                      "La especificación que anuncia el proyecto aprobado "
+                      "(`decisiones/04_proyecto.json`).\n\n"
+                      "Las decisiones sobre las hipótesis nulas siguen los criterios del plan.\n")
+    inf = M.verificar(proyecto)
+    assert [(h.codigo, h.linea) for h in inf.errores] == [("M01", 3)]
+    assert not inf.avisos
+
+
 def test_la_ia_en_general_es_aviso_porque_puede_ser_el_tema(proyecto):
     escribir_capitulo(proyecto, "02-revision-literatura",
                       "# Revisión de literatura\n\nLa inteligencia artificial en las "
