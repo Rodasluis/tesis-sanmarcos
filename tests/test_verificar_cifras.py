@@ -213,6 +213,7 @@ def test_formato_percentiles_ic_valor_nulo_formula_y_norma_no_son_datos(proyecto
                       "El IC 95 % no incluye el cero. La hipótesis nula es que la razón "
                       "de riesgos es igual a 1; en la principal es menor que 1 y "
                       "estadísticamente distinta de 1, más lejos de 1 que en otras. "
+                      "El límite superior del intervalo de confianza es menor que 1. "
                       "La diferencia es 100 × (exp(β) − 1). Se usa una prueba "
                       "bilateral al 5 %, que equivale a una prueba unilateral al 2.5 %. "
                       "El periodo del D. S. 210-2022-EF es corto.\n")

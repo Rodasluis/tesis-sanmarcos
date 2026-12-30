@@ -127,9 +127,11 @@ def _es_ruido(valor: str, contexto: str, despues: str = "") -> bool:
         return True                      # «exp(β) − 1»: la fórmula, no un dato
     # El valor nulo de una razón (de riesgos, de momios, de dos montos) es la
     # referencia con que se compara, no un resultado: «la razón de riesgos es
-    # igual a 1», «estadísticamente distinta de 1».
+    # igual a 1», «estadísticamente distinta de 1», «el límite superior del
+    # intervalo es menor que 1».
     if valor == "1" and RE_COMPARA_CON.search(contexto[-40:]) and re.search(
-            r"raz[óo]n|ratio", RE_FIN_ORACION.split(contexto)[-1], re.I):
+            r"raz[óo]n|ratio|l[íi]mite\s+(?:superior|inferior)",
+            RE_FIN_ORACION.split(contexto)[-1], re.I):
         return True
     # Cifra de otro trabajo: si la oración tiene una cita, el número es del
     # estudio citado y no puede estar en `resultados/`. Por eso las cifras
