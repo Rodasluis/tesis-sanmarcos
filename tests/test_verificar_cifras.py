@@ -200,6 +200,26 @@ def test_umbral_de_p_potencia_fecha_unidad_y_ruc_no_son_datos(proyecto):
     assert not _sin_cifras_a_mano(inf), _sin_cifras_a_mano(inf)
 
 
+def test_formato_percentiles_ic_valor_nulo_formula_y_norma_no_son_datos(proyecto):
+    """El nombre de un formulario, los percentiles de una descripción, el nivel de un
+    intervalo, el valor nulo de una razón, las constantes de una fórmula y el número
+    de una norma no salen del análisis."""
+    escribir_perfil(proyecto)
+    _resultados(proyecto, "v\n8\n25\n75\n95\n1\n100\n5\n2.5\n210\n")
+    escribir_capitulo(proyecto, "05-resultados",
+                      "# Resultados\n\n"
+                      "La razón entre el monto del formato 8 y el monto viable es mayor. "
+                      "La mediana y los percentiles 25 y 75 se reportan en la tabla. "
+                      "El IC 95 % no incluye el cero. La hipótesis nula es que la razón "
+                      "de riesgos es igual a 1; en la principal es menor que 1 y "
+                      "estadísticamente distinta de 1, más lejos de 1 que en otras. "
+                      "La diferencia es 100 × (exp(β) − 1). Se usa una prueba "
+                      "bilateral al 5 %, que equivale a una prueba unilateral al 2.5 %. "
+                      "El periodo del D. S. 210-2022-EF es corto.\n")
+    inf = V.verificar(proyecto)
+    assert not _sin_cifras_a_mano(inf), _sin_cifras_a_mano(inf)
+
+
 def test_la_cifra_de_un_estudio_citado_no_se_busca_en_resultados(proyecto):
     """Una cifra de otro trabajo no puede estar en `resultados/`: la respalda su cita."""
     escribir_perfil(proyecto)
@@ -214,15 +234,17 @@ def test_la_cifra_de_un_estudio_citado_no_se_busca_en_resultados(proyecto):
 
 
 def test_los_filtros_de_convenciones_no_ocultan_una_cifra_propia(proyecto):
-    """Un 0.05, un 12 o un 17 % propios, sin la convención al lado, siguen marcándose."""
+    """Un 0.05, un 12, un 17 %, un 1, un 95 o un 8 propios, sin la convención al lado,
+    siguen marcándose."""
     escribir_perfil(proyecto)
-    _resultados(proyecto, "v\n0.05\n12\n")
+    _resultados(proyecto, "v\n0.05\n12\n1\n95\n8\n")
     escribir_capitulo(proyecto, "05-resultados",
                       "# Resultados\n\n"
                       "El coeficiente con tres postores es 0.05. Con dos postores hay "
                       "12 ítems. El precio es 17 % mayor. Desde el 28 de los ítems "
-                      "ninguno cambia.\n")
+                      "ninguno cambia. El número de adendas es mayor que 1 en la "
+                      "mitad. Hay 95 obras. El monto creció 8 % en el formato.\n")
     inf = V.verificar(proyecto)
     marcadas = _sin_cifras_a_mano(inf)
-    for cifra in ("0.05", "12", "17", "28"):
+    for cifra in ("0.05", "12", "17", "28", "1", "95", "8"):
         assert any(f"cifra {cifra} " in m for m in marcadas), (cifra, marcadas)
