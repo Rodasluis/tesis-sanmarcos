@@ -153,11 +153,17 @@ class Cliente:
             return r
         msg = r.datos.get("message") or {}
         titulos = msg.get("title") or []
+        # Crossref guarda el subtítulo aparte: «Opening the black box of contract
+        # renegotiations» y «An analysis of road concessions…». La referencia
+        # APA lleva los dos, así que se comparan las dos formas.
+        subtitulos = msg.get("subtitle") or []
         fecha = (msg.get("issued") or {}).get("date-parts") or [[]]
         anio = str(fecha[0][0]) if fecha and fecha[0] else ""
         autores = msg.get("author") or []
         return Respuesta(True, datos={
             "titulo": titulos[0] if titulos else "",
+            "titulo_completo": (f"{titulos[0]}: {subtitulos[0]}"
+                                if titulos and subtitulos else ""),
             "anio": anio,
             "primer_autor": (autores[0].get("family") or "") if autores else "",
             "tipo": msg.get("type", ""),

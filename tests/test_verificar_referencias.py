@@ -172,6 +172,26 @@ def test_titulo_que_no_coincide_con_la_fuente_es_error(proyecto, monkeypatch):
     assert any(h.codigo == "R09" for h in inf.errores)
 
 
+def test_el_subtitulo_que_crossref_guarda_aparte_no_es_un_titulo_distinto(proyecto, monkeypatch):
+    """Crossref separa título y subtítulo; el .bib, como la referencia APA, los junta.
+    Es el caso de Bitran et al. (2013), un documento de la OCDE."""
+    completo = ("Opening the black box of contract renegotiations: An analysis of road "
+                "concessions in Chile, Colombia and Peru")
+    bib = BIB_MINIMO.replace("title = {Crecimiento económico regional en el Perú}",
+                             "title = {" + completo + "}")
+    _preparar(proyecto, "# Resultados\n\nAlgo [@perez2020crecimiento].\n", bib)
+    monkeypatch.setattr(V, "Cliente", lambda **kw: ClienteFalso(
+        {"titulo": "Opening the Black Box of Contract Renegotiations",
+         "titulo_completo": "Opening the Black Box of Contract Renegotiations: An Analysis "
+                            "of Road Concessions in Chile, Colombia and Peru",
+         "anio": "2020", "fuente": "crossref"}))
+    # Sin el subtítulo, el parecido queda bajo el umbral: la prueba mide el arreglo.
+    solo_titulo = "Opening the Black Box of Contract Renegotiations"
+    assert V.parecido(completo, solo_titulo) < V.UMBRAL_TITULO
+    inf = V.verificar(proyecto, sin_red=False)
+    assert not any(h.codigo == "R09" for h in inf.hallazgos)
+
+
 def test_sin_doi_una_busqueda_que_halla_otra_obra_es_aviso_no_error(proyecto, monkeypatch):
     """Sin DOI se busca por título: si el primer resultado es otra obra, la entrada
     no se encontró (pasa con datos y normas), pero nada la contradice."""

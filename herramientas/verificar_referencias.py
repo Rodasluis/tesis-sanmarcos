@@ -329,6 +329,11 @@ def verificar(raiz: pathlib.Path = RAIZ, sin_red: bool = False,
         externo_titulo = datos.get("titulo", "")
         if externo_titulo and e.titulo_limpio:
             sem = parecido(e.titulo_limpio, externo_titulo)
+            completo = datos.get("titulo_completo", "")
+            if completo:
+                # Con subtítulo: vale la forma que más se parezca, porque el .bib
+                # puede traer el título solo o el título con su subtítulo.
+                sem = max(sem, parecido(e.titulo_limpio, completo))
             if sem < UMBRAL_TITULO and not e.doi:
                 # Sin DOI, la fuente es el primer resultado de una búsqueda por
                 # título. Si ese resultado tiene otro título, es otra obra: la

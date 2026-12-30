@@ -56,12 +56,13 @@ RE_PARTICIPANTE = re.compile(r"\(([EPIC]\-?\d{1,3}|[Pp]articipante\s*\d{1,3})\)"
 #: en esa oración había una cita.
 CITA = " ⟦cita⟧ "
 #: Palabras que numeran apartados, pruebas o columnas. El número que las sigue
-#: ordena el texto, no mide nada: «capítulo 4», «sección 12.5», «prueba 10»,
-#: «pruebas 7, 10 y 12», «modelos 1 a 3».
+#: ordena el texto o nombra algo, no mide nada: «capítulo 4», «sección 12.5»,
+#: «prueba 10», «pruebas 7, 10 y 12», «modelos 1 a 3», el «formato 8» de un
+#: sistema administrativo o los «percentiles 25 y 75» de una descripción.
 RE_NUMERACION = re.compile(
     r"(?<!\w)(?:cap[íi]tulos?|secci[óo]n(?:es)?|tablas?|figuras?|anexos?|"
     r"art[íi]culos?|arts?\.|p{1,2}\.|nivel(?:es)?|pruebas?(?:\s+de\s+robustez)?|"
-    r"modelos?|columnas?|ecuaci[óo]n(?:es)?|pasos?|fases?)"
+    r"modelos?|columnas?|ecuaci[óo]n(?:es)?|pasos?|fases?|formatos?|percentil(?:es)?)"
     r"\s*(?:\d{1,2}[a-z]?(?:\.\d{1,2})*\s*(?:,|y|e|o|a)\s*)*$", re.I)
 #: Umbrales con que se compara un valor p: son decisiones del método.
 UMBRALES_P = {"0.01", "0.05", "0.1", "0.10", "0,01", "0,05", "0,1", "0,10"}
@@ -74,6 +75,14 @@ MESES = (r"enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembr
 #: corta en los decimales ni en «N.°», que no llevan espacio después del punto.
 RE_FIN_ORACION = re.compile(r"[.!?]\s+(?=[A-ZÁÉÍÓÚÑ¿¡«*])")
 RE_CITA_NARRATIVA = re.compile(r"(?<![\w`])@[A-Za-z]")
+#: Comparación con el valor nulo de una razón: «igual a 1», «mayor que 1»,
+#: «distinta de 1», «más lejos de 1».
+RE_COMPARA_CON = re.compile(r"(?:igual(?:es)?|mayor(?:es)?|menor(?:es)?|distint[oa]s?|"
+                            r"lej[oa]s?|cerca)\s+(?:a|que|de)\s*$", re.I)
+#: Número de norma escrito con abreviaturas con punto: «D. S. 210-2022-EF»,
+#: «D. Leg. 1252», «R. M. 045-2020».
+RE_NORMA_ABREVIADA = re.compile(r"(?<!\w)(?:D\.\s*(?:S|L|U|Leg)\.|R\.\s*(?:D|M|S)\.|DL|DU|RM)"
+                                r"\s*$")
 
 
 def _es_ruido(valor: str, contexto: str, despues: str = "") -> bool:
@@ -92,9 +101,12 @@ def _es_ruido(valor: str, contexto: str, despues: str = "") -> bool:
     # un intervalo, la potencia con que se calcula un efecto mínimo detectable y
     # el umbral con que se compara un p-valor son decisiones del método, y
     # exigir que estén en `resultados/` no protege de nada.
-    if re.search(r"(confianza|significancia|significativ\w*)\s+(al|del)\s*$",
-                 contexto[-32:], re.I):
-        return True
+    if re.search(r"(confianza|significancia|significaci[óo]n|significativ\w*|bilateral|"
+                 r"unilateral)\s+(al|del)\s*$", contexto[-32:], re.I):
+        return True                      # «prueba bilateral al 5 %»
+    if valor in {"90", "95", "99"} and re.search(r"(?<!\w)IC\s*(?:al|del|de)?\s*$",
+                                                contexto[-12:]):
+        return True                      # «IC 95 %»
     if re.match(r"\s*(?:%|por ciento)?\s*de\s+(?:potencia|poder(?!\w)|confianza|significancia)",
                 despues, re.I):
         return True
@@ -109,6 +121,18 @@ def _es_ruido(valor: str, contexto: str, despues: str = "") -> bool:
     if valor in {"100", "1000"} and re.search(r"(?:[×·*]|(?<!\w)x|multiplicad[oa]s?\s+por)\s*$",
                                               contexto[-25:], re.I):
         return True                      # cambio de unidad: «coeficiente × 100»
+    if valor in {"100", "1000"} and re.match(r"\s*[×·*]", despues):
+        return True                      # «100 × (exp(β) − 1)»
+    if valor == "1" and re.search(r"(?:exp|ln|log)\s*\([^)]*\)\s*[−+-]\s*$", contexto[-25:]):
+        return True                      # «exp(β) − 1»: la fórmula, no un dato
+    # El valor nulo de una razón (de riesgos, de momios, de dos montos) es la
+    # referencia con que se compara, no un resultado: «la razón de riesgos es
+    # igual a 1», «estadísticamente distinta de 1», «el límite superior del
+    # intervalo es menor que 1».
+    if valor == "1" and RE_COMPARA_CON.search(contexto[-40:]) and re.search(
+            r"raz[óo]n|ratio|l[íi]mite\s+(?:superior|inferior)",
+            RE_FIN_ORACION.split(contexto)[-1], re.I):
+        return True
     # Cifra de otro trabajo: si la oración tiene una cita, el número es del
     # estudio citado y no puede estar en `resultados/`. Por eso las cifras
     # propias se insertan siempre con una expresión de Quarto: escrita a mano en
@@ -121,6 +145,8 @@ def _es_ruido(valor: str, contexto: str, despues: str = "") -> bool:
     # identificador normativo: RR N.° 00744, Ley 29733, DS 016-2024-JUS; y el
     # tipo de contribuyente del Perú: «RUC 10» (persona natural), «RUC 20»
     if re.search(r"(?<!\w)RUC\s*$", contexto[-8:]):
+        return True
+    if RE_NORMA_ABREVIADA.search(contexto[-14:]):
         return True
     return bool(re.search(r"(RR|RD|N\.?°|Ley|DS)\s*$", contexto[-12:], re.I))
 
